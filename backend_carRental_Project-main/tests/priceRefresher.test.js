@@ -1,7 +1,8 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import CompetitorPrice from "../models/CompetitorPrice.js";
-import { refreshCompany, isStale } from "../services/priceRefresher.js";
+import RentalCompany from "../models/RentalCompany.js";
+import { refreshCompany, refreshAll, getRefreshState, isStale } from "../services/priceRefresher.js";
 
 // refreshCompany's error paths, run without a database or network:
 // global fetch is replaced by a fake, and the company is a plain object
@@ -150,4 +151,38 @@ test("refreshCompany_robotsDisallow_marksBlockedAndDeletesOldPrices", async () =
     assert.equal(summary.status, "blocked_by_robots");
     assert.equal(company.scrapeError, "");
     assert.deepEqual(db.deleted, [{ company: "c1" }]);
+});
+
+// ---- concurrency: only one refresh may run at a time ----
+
+test("refreshAll_secondCallWhileRunning_isRejectedAndFirstCompletes", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    const realFind = RentalCompany.find;
+    let releaseQuery;
+    const queryGate = new Promise((resolve) => (releaseQuery = resolve));
+    // The company query stays "in flight" until we release it, so the first
+    // refresh is genuinely running when the second one starts.
+    RentalCompany.find = () => ({ sort: () => queryGate });
+    try {
+        const first = refreshAll({ force: true });
+        assert.equal(getRefreshState().running, true);
+
+        await assert.rejects(refreshAll({ force: true }), /A refresh is already running/);
+
+        releaseQuery([fakeCompany("")]); // one company without a website: no network, no AI
+        const results = await first;
+        assert.deepEqual(results.map((r) => r.status), ["no_website"]);
+        assert.equal(getRefreshState().running, false);
+        assert.equal(getRefreshState().progress, "Done");
+    } finally {
+        RentalCompany.find = realFind;
+    }
+});
+
+test("getRefreshState_returnsCopy_callerCannotChangeJobState", () => {
+    const snapshot = getRefreshState();
+    snapshot.running = true;
+    snapshot.results.push({ fake: true });
+    assert.equal(getRefreshState().running, false);
+    assert.equal(getRefreshState().results.some((r) => r.fake), false);
 });
