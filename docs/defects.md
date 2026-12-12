@@ -18,6 +18,8 @@ result or bad UX, workaround exists) · **Low** (cosmetic).
 | D9 | 2026-12-11 | Low | Manual run | In PowerShell, `--only=a,b` was split at the comma, so the refresh ran every company. | README documents quoting: `"--only=a,b"`. |
 | D10 | 2026-12-13 | High | Code review | After adding the logger, `priceRefresher` had a module-level `log` hidden by the `log` callback parameter, so `log.warn()` inside `refreshCompany` would have crashed whenever a website or the AI failed. | Renamed to `refreshLog`; added tests for every error path (`tests/priceRefresher.test.js`). Fixed before release. |
 
+| D11b | 2026-12-13 | Low | Server log | `express-rate-limit` default import is deprecated (warning at every start-up). | Fixed by refactoring 4 (named import), see [refactoring-report.md](refactoring-report.md). |
+
 ## Open (known limitations)
 
 These were found in a code review of the original booking module and are **not fixed** in
@@ -35,4 +37,5 @@ v1.0.0, because fixing them changes existing behaviour. They are candidates for 
 | D18 | Low | `bookingId` is generated in the browser and not unique-indexed. |
 | D19 | Low | `todayDateString()` uses the server's time zone. |
 | D20 | Medium | Running `npm run compare:refresh` while the admin page's refresh is running can write the same company twice (see [concurrency.md](concurrency.md)). |
-| D21 | Low | `express-rate-limit` default import is deprecated (warning at start-up). |
+| D21 | Low | AI Advisor: listings whose seat count is unknown (e.g. "Bulletproof Cars") are only penalised, not excluded, so they can be suggested for large groups. |
+| D22 | High (security) | 14 dependency advisories (`npm audit`), including mongoose and the MongoDB driver. Fix with a tested dependency update. |

@@ -1,0 +1,18 @@
+File                 | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                   
+All files            |   92.61 |    86.17 |   95.93 |   92.61 |                                     
+ services            |   86.31 |    79.75 |   93.22 |   86.31 |                                     
+  aiExtractor.js     |   98.75 |     82.6 |     100 |   98.75 | 108,211-212                         
+  companySource.js   |   61.11 |    82.35 |     100 |   61.11 | 77-125                              
+  priceRefresher.js  |   76.44 |    88.09 |   76.92 |   76.44 | 167-168,175-225                     
+  recommender.js     |   98.42 |    90.47 |     100 |   98.42 | 38-40                               
+  siteFetcher.js     |   86.54 |    71.09 |   94.44 |   86.54 | ...-312,316-317,321-322,334-335,378 
+ utils               |   99.44 |    91.39 |   98.43 |   99.44 |                                     
+  compareGrouping.js |   99.56 |    80.48 |     100 |   99.56 | 31                                  
+  contracts.js       |     100 |      100 |     100 |     100 |                                     
+  dateHelpers.js     |     100 |      100 |     100 |     100 |                                     
+  generateToken.js   |     100 |      100 |     100 |     100 |                                     
+  geo.js             |     100 |      100 |     100 |     100 |                                     
+  logger.js          |   93.82 |    91.66 |      90 |   93.82 | 25-26,41-43                         
+  normalizeModel.js  |     100 |    95.65 |     100 |     100 | 141                                 
+  priceValidation.js |     100 |     90.9 |     100 |     100 | 20-22                               
+  recommend.js       |     100 |    93.86 |     100 |     100 | ...,296,303,357,367-371,405,408-409 

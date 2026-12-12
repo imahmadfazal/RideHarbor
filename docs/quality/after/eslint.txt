@@ -1,0 +1,59 @@
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\controllers\authController.js
+  74:8  warning  Async function 'googleAuth' has too many lines (33). Maximum allowed is 30  max-lines-per-function
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\controllers\bookingController.js
+   6:1  warning  Function 'validateBookingPayload' has a complexity of 27. Maximum allowed is 10  complexity
+  34:8  warning  Async function 'createBooking' has too many lines (53). Maximum allowed is 30    max-lines-per-function
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\controllers\carController.js
+  9:1  warning  Function 'validateCarPayload' has too many lines (35). Maximum allowed is 30  max-lines-per-function
+  9:1  warning  Function 'validateCarPayload' has a complexity of 37. Maximum allowed is 10   complexity
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\controllers\compareController.js
+  122:8  warning  Async function 'searchModel' has a complexity of 12. Maximum allowed is 10  complexity
+  236:8  warning  Async function 'getStatus' has too many lines (32). Maximum allowed is 30   max-lines-per-function
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\services\aiExtractor.js
+   87:1   warning  Async function 'failWithReason' has a complexity of 12. Maximum allowed is 10  complexity
+  172:21  warning  Arrow function has a complexity of 11. Maximum allowed is 10                   complexity
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\services\companySource.js
+  56:8  warning  Async function 'syncCompaniesFromPlaces' has too many lines (60). Maximum allowed is 30  max-lines-per-function
+  56:8  warning  Async function 'syncCompaniesFromPlaces' has a complexity of 26. Maximum allowed is 10   complexity
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\services\priceRefresher.js
+  174:8  warning  Async function 'refreshAll' has too many lines (44). Maximum allowed is 30  max-lines-per-function
+  174:8  warning  Async function 'refreshAll' has a complexity of 18. Maximum allowed is 10   complexity
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\services\siteFetcher.js
+   76:1   warning  Function 'extractJsonLd' has too many lines (31). Maximum allowed is 30    max-lines-per-function
+   79:25  warning  Arrow function has a complexity of 28. Maximum allowed is 10               complexity
+  136:8   warning  Function 'extractImages' has too many lines (45). Maximum allowed is 30    max-lines-per-function
+  140:27  warning  Arrow function has too many lines (40). Maximum allowed is 30              max-lines-per-function
+  140:27  warning  Arrow function has a complexity of 29. Maximum allowed is 10               complexity
+  216:31  warning  Arrow function has a complexity of 13. Maximum allowed is 10               complexity
+  263:8   warning  Async function 'fetchSite' has too many lines (51). Maximum allowed is 30  max-lines-per-function
+  263:8   warning  Async function 'fetchSite' has a complexity of 22. Maximum allowed is 10   complexity
+  311:21  warning  Blocks are nested too deeply (5). Maximum allowed is 4                     max-depth
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\tests\geoAndGrouping.test.js
+  51:69  warning  Arrow function has too many parameters (5). Maximum allowed is 4  max-params
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\tests\recommend.test.js
+  14:64  warning  Arrow function has too many parameters (5). Maximum allowed is 4  max-params
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\utils\compareGrouping.js
+  9:8  warning  Function 'toPublicCompany' has a complexity of 11. Maximum allowed is 10  complexity
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\utils\geo.js
+  23:8  warning  Function 'parseLocation' has a complexity of 12. Maximum allowed is 10  complexity
+
+C:\Users\HP\Desktop\scd project\backend_carRental_Project-main\utils\recommend.js
+   58:8  warning  Function 'parsePreferences' has too many lines (35). Maximum allowed is 30         max-lines-per-function
+   58:8  warning  Function 'parsePreferences' has a complexity of 21. Maximum allowed is 10          complexity
+  181:1  warning  Function 'scorePurpose' has a complexity of 14. Maximum allowed is 10              complexity
+  387:8  warning  Function 'validateAiRecommendation' has a complexity of 15. Maximum allowed is 10  complexity
+
+✖ 30 problems (0 errors, 30 warnings)
+
