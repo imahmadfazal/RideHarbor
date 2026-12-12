@@ -48,9 +48,77 @@ async function saveStatus(company, scrapeStatus, scrapeError = "") {
     await company.save();
 }
 
+/** Builds the database row for one validated price. */
+function toPriceRow(item, company, pages, extractedAt) {
+    const canonical = normalizeExtractedCar(item, COMPARE_CATEGORIES);
+    const images = findImagesForModel(pages, canonical.model, item.sourceUrl);
+    return {
+        company: company._id,
+        carNameRaw: item.carNameRaw || `${item.make} ${item.model}`.trim(),
+        make: canonical.make,
+        model: canonical.model,
+        variant: item.variant,
+        year: item.year,
+        category: canonical.category,
+        pricePerDay: item.pricePerDay,
+        currency: "PKR",
+        withDriver: item.withDriver,
+        rateType: item.rateType,
+        sourceUrl: item.sourceUrl,
+        imageUrl: images[0] || "",
+        images,
+        extractedAt,
+    };
+}
+
+/**
+ * Reads the company's website.
+ * @returns {Promise<{site: object}|{failedStatus: string, error: string}>}
+ */
+async function readWebsite(company) {
+    try {
+        return { site: await fetchSite(company.website, company.pricePages) };
+    } catch (err) {
+        const blocked = err instanceof RobotsBlockedError;
+        const status = blocked ? "blocked_by_robots" : "error";
+        refreshLog.warn(`${company.name}: website not read (${status})`, err);
+        await saveStatus(company, status, blocked ? "" : `Could not read website: ${err.message}`);
+        // On a fetch error keep the old (cached) prices: stale but real.
+        // If robots.txt now forbids reading the site, its old prices are removed.
+        if (blocked) await CompetitorPrice.deleteMany({ company: company._id });
+        return { failedStatus: status, error: err.message };
+    }
+}
+
+/**
+ * Asks the AI for the prices written on the site.
+ * @returns {Promise<{candidates: Array}|{error: string}>}
+ */
+async function readPricesWithAi(company, site) {
+    try {
+        return {
+            candidates: await extractPrices({ companyName: company.name, url: company.website, text: buildAiInput(site) }),
+        };
+    } catch (err) {
+        refreshLog.warn(`${company.name}: AI extraction failed, keeping old prices`, err);
+        await saveStatus(company, "error", `AI extraction failed: ${err.message}`);
+        return { error: err.message };
+    }
+}
+
+/** Replaces this company's old price rows with the fresh ones. */
+async function replacePrices(company, rows) {
+    await CompetitorPrice.deleteMany({ company: company._id });
+    if (rows.length > 0) await CompetitorPrice.insertMany(rows);
+}
+
 /**
  * Re-scrapes one company. Returns a summary object. Never throws for
  * per-company problems — they're recorded in scrapeStatus instead.
+ *
+ * @param {object} company RentalCompany document
+ * @param {(line: string) => void} [log] progress printer (the CLI prints it)
+ * @returns {Promise<{name: string, status: string, saved: number, rejected: number, pages: number, error: string}>}
  */
 export async function refreshCompany(company, log = () => {}) {
     const summary = { name: company.name, status: "", saved: 0, rejected: 0, pages: 0, error: "" };
@@ -61,32 +129,13 @@ export async function refreshCompany(company, log = () => {}) {
         return summary;
     }
 
-    let site;
-    try {
-        site = await fetchSite(company.website, company.pricePages);
-    } catch (err) {
-        const status = err instanceof RobotsBlockedError ? "blocked_by_robots" : "error";
-        refreshLog.warn(`${company.name}: website not read (${status})`, err);
-        await saveStatus(company, status, err instanceof RobotsBlockedError ? "" : `Could not read website: ${err.message}`);
-        // On a fetch error keep the old (cached) prices: stale but real.
-        if (status === "blocked_by_robots") await CompetitorPrice.deleteMany({ company: company._id });
-        return { ...summary, status, error: err.message };
-    }
+    const { site, failedStatus, error: fetchError } = await readWebsite(company);
+    if (!site) return { ...summary, status: failedStatus, error: fetchError };
     summary.pages = site.pages.length;
     log(`  read ${site.pages.length} page(s): ${site.pages.map((p) => p.url).join(", ")}`);
 
-    let candidates;
-    try {
-        candidates = await extractPrices({
-            companyName: company.name,
-            url: company.website,
-            text: buildAiInput(site),
-        });
-    } catch (err) {
-        refreshLog.warn(`${company.name}: AI extraction failed, keeping old prices`, err);
-        await saveStatus(company, "error", `AI extraction failed: ${err.message}`);
-        return { ...summary, status: "error", error: err.message };
-    }
+    const { candidates, error: aiError } = await readPricesWithAi(company, site);
+    if (!candidates) return { ...summary, status: "error", error: aiError };
 
     const { kept, rejected } = validateExtractedPrices(candidates, pagesForValidation(site));
     summary.rejected = rejected.length;
@@ -95,33 +144,8 @@ export async function refreshCompany(company, log = () => {}) {
     }
 
     const extractedAt = new Date();
-    const rows = dedupe(
-        kept.map((item) => {
-            const canonical = normalizeExtractedCar(item, COMPARE_CATEGORIES);
-            const images = findImagesForModel(site.pages, canonical.model, item.sourceUrl);
-            return {
-                company: company._id,
-                carNameRaw: item.carNameRaw || `${item.make} ${item.model}`.trim(),
-                make: canonical.make,
-                model: canonical.model,
-                variant: item.variant,
-                year: item.year,
-                category: canonical.category,
-                pricePerDay: item.pricePerDay,
-                currency: "PKR",
-                withDriver: item.withDriver,
-                rateType: item.rateType,
-                sourceUrl: item.sourceUrl,
-                imageUrl: images[0] || "",
-                images,
-                extractedAt,
-            };
-        })
-    );
-
-    // Replace this company's old rows with the fresh ones.
-    await CompetitorPrice.deleteMany({ company: company._id });
-    if (rows.length > 0) await CompetitorPrice.insertMany(rows);
+    const rows = dedupe(kept.map((item) => toPriceRow(item, company, site.pages, extractedAt)));
+    await replacePrices(company, rows);
 
     summary.saved = rows.length;
     summary.status = rows.length > 0 ? "ok" : "no_prices";
