@@ -1,0 +1,44 @@
+# Continuous integration for RideHarbor.
+# Runs on every push and pull request: installs dependencies, runs the
+# backend unit tests (the quality gate: any failing test fails the build)
+# and builds the frontend.
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend_carRental_Project-main
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend_carRental_Project-main/package-lock.json
+      - run: npm ci
+      - name: Unit tests (build fails if any test fails)
+        run: npm test
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: CarRentalsFrontend-master
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: CarRentalsFrontend-master/package-lock.json
+      - run: npm ci
+      - name: Production build
+        run: npm run build
