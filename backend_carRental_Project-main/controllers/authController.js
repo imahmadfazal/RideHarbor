@@ -1,6 +1,9 @@
 import { OAuth2Client } from "google-auth-library";
 import User from "../models/User.js";
 import generateToken from "../utils/generateToken.js";
+import { logger } from "../utils/logger.js";
+
+const log = logger.child("auth");
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -82,7 +85,8 @@ export async function googleAuth(req, res) {
             audience: process.env.GOOGLE_CLIENT_ID,
         });
         payload = ticket.getPayload();
-    } catch {
+    } catch (err) {
+        log.warn("Google sign-in rejected", err);
         return res.status(401).json({ message: "Invalid Google credential." });
     }
 

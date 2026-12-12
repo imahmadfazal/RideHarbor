@@ -1,5 +1,8 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import { logger } from "../utils/logger.js";
+
+const log = logger.child("auth");
 
 /**
  * protect
@@ -26,7 +29,8 @@ export async function protect(req, res, next) {
 
         req.user = user;
         next();
-    } catch {
+    } catch (err) {
+        log.debug("Rejected bearer token", err);
         return res.status(401).json({ message: "Not authorized, invalid or expired token" });
     }
 }
@@ -64,8 +68,9 @@ export async function attachUserIfPresent(req, res, next) {
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
             const user = await User.findById(decoded.id);
             if (user) req.user = user;
-        } catch {
+        } catch (err) {
             // Invalid/expired token — fall through and continue as a guest.
+            log.debug("Optional auth: invalid token, continuing as guest", err);
         }
     }
 

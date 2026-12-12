@@ -1,4 +1,7 @@
 import { COMPARE_CATEGORIES, RATE_TYPES } from "../models/CompetitorPrice.js";
+import { logger } from "../utils/logger.js";
+
+const log = logger.child("ai");
 
 // One function, extractPrices(), behind which the AI provider can be
 // switched with AI_PROVIDER=gemini|groq in .env. Only PUBLIC website
@@ -86,8 +89,9 @@ async function failWithReason(res, providerLabel) {
     try {
         const body = await res.json();
         detail = body?.error?.message || "";
-    } catch {
-        // body wasn't JSON
+    } catch (err) {
+        // Body wasn't JSON: the status code alone still gives a useful message.
+        log.debug(`${providerLabel} error body was not JSON`, err);
     }
     if (res.status === 429) {
         throw new RetryableAiError(`${providerLabel} free-tier limit reached (429). Wait a bit and try again.`);
@@ -229,6 +233,7 @@ export async function generateJson({ system, prompt, retryDelays = RETRY_DELAYS_
         return await callWithRetries({ ...first, system, prompt, timeoutMs }, retryDelays);
     } catch (err) {
         if (err instanceof RetryableAiError && backup.configured) {
+            log.warn(`${first.provider} unavailable, switching to ${backup.provider}`, err);
             return callWithRetries({ ...backup, system, prompt, timeoutMs }, retryDelays);
         }
         throw err;

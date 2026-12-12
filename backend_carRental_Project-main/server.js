@@ -9,6 +9,7 @@ import carRoutes from "./routes/carRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import compareRoutes from "./routes/compareRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
+import { logger } from "./utils/logger.js";
 
 dotenv.config({ quiet: true });
 
@@ -51,6 +52,6 @@ const PORT = process.env.PORT || 5000;
 
 connectDB().then(() => {
     app.listen(PORT, () => {
-        console.log(`Server running on http://localhost:${PORT}`);
+        logger.child("server").info(`Server running on http://localhost:${PORT}`);
     });
 });

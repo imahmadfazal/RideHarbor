@@ -1,13 +1,16 @@
 import mongoose from "mongoose";
+import { logger } from "../utils/logger.js";
+
+const log = logger.child("db");
 
 export default async function connectDB() {
     const uri = process.env.MONGO_URI;
 
     try {
         const conn = await mongoose.connect(uri);
-        console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
+        log.info(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
     } catch (err) {
-        console.error("MongoDB connection failed:", err.message);
+        log.error("MongoDB connection failed", err);
         process.exit(1);
     }
 }

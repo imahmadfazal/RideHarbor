@@ -1,5 +1,8 @@
 import RentalCompany from "../models/RentalCompany.js";
 import { DEFAULT_LOCATION } from "../utils/geo.js";
+import { logger } from "../utils/logger.js";
+
+const log = logger.child("places");
 
 // Where the list of rental companies comes from:
 //   COMPANY_SOURCE=static  (default) — the hand-made list seeded into
@@ -76,8 +79,9 @@ export async function syncCompaniesFromPlaces({ lat = DEFAULT_LOCATION.lat, lng 
         let detail = "";
         try {
             detail = (await res.json())?.error?.message || "";
-        } catch {
-            // ignore
+        } catch (err) {
+            // Body wasn't JSON: report the status code only.
+            log.debug("Places error body was not JSON", err);
         }
         throw new Error(`Google Places request failed (${res.status}). ${detail}`.trim());
     }

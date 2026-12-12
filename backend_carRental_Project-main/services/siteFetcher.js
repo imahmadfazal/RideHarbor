@@ -1,6 +1,9 @@
 import * as cheerio from "cheerio";
 import robotsParser from "robots-parser";
 import { normalizeModel } from "../utils/normalizeModel.js";
+import { logger } from "../utils/logger.js";
+
+const log = logger.child("fetch");
 
 // Polite, minimal website reader for competitor price pages:
 //   - identifies itself with a clear User-Agent
@@ -55,7 +58,9 @@ async function loadRobots(siteUrl) {
         const res = await httpGet(robotsUrl);
         if (!res.ok) return null;
         return robotsParser(robotsUrl, await res.text());
-    } catch {
+    } catch (err) {
+        // Unreachable robots.txt counts as "no rules" (standard convention).
+        log.debug(`robots.txt unreadable for ${siteUrl}`, err);
         return null;
     }
 }
@@ -96,8 +101,9 @@ function extractJsonLd($) {
     $('script[type="application/ld+json"]').each((_, el) => {
         try {
             walk(JSON.parse($(el).contents().text()));
-        } catch {
-            // Malformed JSON-LD is common; ignore it.
+        } catch (err) {
+            // Malformed JSON-LD is common: skip that block, keep the others.
+            log.debug("Skipped malformed JSON-LD block", err);
         }
     });
     return found;
@@ -264,8 +270,9 @@ export async function fetchSite(website, extraPages = []) {
         try {
             const url = new URL(page, home).href;
             if (sameSite(url, home)) queue.push(url);
-        } catch {
-            // ignore bad URLs
+        } catch (err) {
+            // A malformed configured price page is skipped; the homepage is still read.
+            log.warn(`Skipped invalid price page URL "${page}"`, err);
         }
     }
 

@@ -22,6 +22,9 @@ import { getCompanySource, isPlacesConfigured } from "../services/companySource.
 import { refreshAll, getRefreshState, cacheHours } from "../services/priceRefresher.js";
 import { recommend } from "../services/recommender.js";
 import { parsePreferences } from "../utils/recommend.js";
+import { logger } from "../utils/logger.js";
+
+const log = logger.child("compare");
 
 // Public routes here ONLY read from MongoDB. No scraping, no AI and no
 // Google Places calls happen on a public request — those run solely
@@ -220,7 +223,7 @@ export async function startRefresh(req, res) {
     }
 
     const force = String(req.query.force || "").toLowerCase() === "true";
-    refreshAll({ force }).catch((err) => console.error("Price refresh failed:", err.message));
+    refreshAll({ force, log: (line) => log.info(line.trim()) }).catch((err) => log.error("Price refresh failed", err));
     res.status(202).json({ message: "Refresh started.", force, refresh: getRefreshState() });
 }
 

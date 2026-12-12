@@ -11,6 +11,9 @@ import {
     RECOMMEND_SYSTEM_PROMPT,
 } from "../utils/recommend.js";
 import { generateJson, getAiConfig } from "./aiExtractor.js";
+import { logger } from "../utils/logger.js";
+
+const log = logger.child("advisor");
 
 // "AI Advisor": which listing is best for this visitor, and why.
 //   1. Rules score every saved listing against the visitor's needs and
@@ -117,6 +120,7 @@ export async function recommend(prefs, origin) {
             answer = validateAiRecommendation(raw, shortlist, prefs.budget);
             if (!answer) aiNote = "The AI's answer couldn't be verified, so this is the rule-based pick.";
         } catch (err) {
+            log.warn("AI recommendation unavailable, using rule-based pick", err);
             aiNote = /429|limit/i.test(err.message)
                 ? "The AI's free daily limit is used up right now, so this is the rule-based pick."
                 : "The AI is unavailable right now, so this is the rule-based pick.";

@@ -6,6 +6,11 @@ import { getCompanySource, syncCompaniesFromPlaces } from "./companySource.js";
 import { validateExtractedPrices } from "../utils/priceValidation.js";
 import { normalizeExtractedCar } from "../utils/normalizeModel.js";
 import { clearRecommendationCache } from "./recommender.js";
+import { logger } from "../utils/logger.js";
+
+// Named refreshLog (not "log") because refreshCompany/refreshAll take a
+// progress callback parameter called `log`.
+const refreshLog = logger.child("refresh");
 
 // The full "scrape + AI extract + validate + save" pipeline. Used by
 // both the admin "Refresh prices now" button and `npm run compare:refresh`.
@@ -61,6 +66,7 @@ export async function refreshCompany(company, log = () => {}) {
         site = await fetchSite(company.website, company.pricePages);
     } catch (err) {
         const status = err instanceof RobotsBlockedError ? "blocked_by_robots" : "error";
+        refreshLog.warn(`${company.name}: website not read (${status})`, err);
         await saveStatus(company, status, err instanceof RobotsBlockedError ? "" : `Could not read website: ${err.message}`);
         // On a fetch error keep the old (cached) prices: stale but real.
         if (status === "blocked_by_robots") await CompetitorPrice.deleteMany({ company: company._id });
@@ -77,6 +83,7 @@ export async function refreshCompany(company, log = () => {}) {
             text: buildAiInput(site),
         });
     } catch (err) {
+        refreshLog.warn(`${company.name}: AI extraction failed, keeping old prices`, err);
         await saveStatus(company, "error", `AI extraction failed: ${err.message}`);
         return { ...summary, status: "error", error: err.message };
     }
@@ -184,6 +191,7 @@ export async function refreshAll({ force = false, only = null, log = () => {} } 
         clearRecommendationCache(); // prices changed: old advice is stale
         return state.results;
     } catch (err) {
+        refreshLog.error("Refresh stopped", err);
         state.error = err.message;
         throw err;
     } finally {
