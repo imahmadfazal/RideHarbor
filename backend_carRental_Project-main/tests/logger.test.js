@@ -33,7 +33,7 @@ test("log_withScopeAndMeta_formatsTimestampLevelScopeMessageAndMeta", () => {
     const log = createLogger({ level: "debug", sink, scope: "refresh" });
     log.warn("site skipped", { company: "Haxn" });
     const { line } = sink.lines[0];
-    assert.match(line, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z WARN  \[refresh\] site skipped \{"company":"Haxn"\}$/);
+    assert.match(line, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z WARN {2}\[refresh\] site skipped \{"company":"Haxn"\}$/);
 });
 
 test("child_scope_inheritsLevelAndSink", () => {
