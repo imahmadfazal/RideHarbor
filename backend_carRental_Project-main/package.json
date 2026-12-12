@@ -16,7 +16,9 @@
     "compare:images": "node scripts/refreshImages.js",
     "compare:export": "node scripts/exportSnapshot.js",
     "compare:import": "node scripts/exportSnapshot.js --import",
-    "convert:pkr": "node scripts/convertToPkr.js"
+    "convert:pkr": "node scripts/convertToPkr.js",
+    "lint": "eslint .",
+    "lint:duplicates": "jscpd --min-lines 5 --min-tokens 50 --ignore \"**/node_modules/**,**/tests/**,**/coverage/**,**/data/**\" --reporters console ."
   },
   "keywords": [],
   "author": "",
@@ -34,7 +36,11 @@
     "robots-parser": "^3.1.2"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "c8": "^10.1.3",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "jscpd": "^4.3.0",
     "nodemon": "^3.1.14"
   }
 }

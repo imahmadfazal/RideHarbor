@@ -1,0 +1,32 @@
+Clone found (javascript):
+ - middleware\authMiddleware.js [66:9 - 70:21] (4 lines, 67 tokens)
+   middleware\authMiddleware.js [21:5 - 26:14]
+
+Clone found (javascript):
+ - controllers\compareController.js [117:102 - 124:72] (7 lines, 69 tokens)
+   controllers\compareController.js [80:117 - 87:10]
+
+Clone found (javascript):
+ - controllers\carController.js [99:33 - 103:32] (4 lines, 55 tokens)
+   controllers\carController.js [84:51 - 88:31]
+
+┌────────────┬────────────────┬─────────────┬──────────────┬──────────────┬──────────────────┬───────────────────┐
+│ Format     │ Files analyzed │ Total lines │ Total tokens │ Clones found │ Duplicated lines │ Duplicated tokens │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ javascript │ 43             │ 4026        │ 43387        │ 3            │ 15 (0.37%)       │ 191 (0.44%)       │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ markdown   │ 1              │ 156         │ 2074         │ 0            │ 0 (0%)           │ 0 (0%)            │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ bash       │ 1              │ 142         │ 87           │ 0            │ 0 (0%)           │ 0 (0%)            │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ json       │ 1              │ 46          │ 295          │ 0            │ 0 (0%)           │ 0 (0%)            │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ Total:     │ 46             │ 4370        │ 45843        │ 3            │ 15 (0.34%)       │ 191 (0.42%)       │
+└────────────┴────────────────┴─────────────┴──────────────┴──────────────┴──────────────────┴───────────────────┘
+Found 3 clones.
+JSON report saved to ..\docs\quality\before\jscpd\jscpd-report.json
+time: 503.104ms
+
+💡 Auto-refactor with AI: npx skills add kucherenko/jscpd
+🎩 New: Gangsta Agents — discipline your AI coding → gangsta.page
+💖 Support jscpd project → https://opencollective.com/jscpd
