@@ -12,6 +12,7 @@ dist-ssr/
 
 # Generated reports (the committed copies live in docs/)
 coverage/
+!docs/coverage/
 .c8_output/
 jsdoc-out/
 
