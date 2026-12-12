@@ -1,0 +1,52 @@
+# Builds the runnable release package and publishes a GitHub Release
+# when a version tag (e.g. v1.0.0) is pushed.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test backend before releasing
+        working-directory: backend_carRental_Project-main
+        run: npm ci && npm run lint && npm run test:coverage
+
+      - name: Build frontend
+        working-directory: CarRentalsFrontend-master
+        env:
+          # The API address is compiled into the static frontend at build time.
+          VITE_API_URL: http://localhost:5000/api
+          VITE_GOOGLE_CLIENT_ID: ""
+        run: npm ci && npm run build
+
+      - name: Assemble release package
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          PKG="rideharbor-${VERSION}"
+          mkdir -p "dist/${PKG}"
+          # Backend source without dev-only folders; dependencies are installed on the target machine.
+          rsync -a --exclude node_modules --exclude coverage --exclude tests --exclude .env \
+            backend_carRental_Project-main/ "dist/${PKG}/backend/"
+          # Pre-built frontend (static files)
+          cp -r CarRentalsFrontend-master/dist "dist/${PKG}/frontend"
+          cp RUNNING.md CHANGELOG.md "dist/${PKG}/"
+          (cd dist && zip -qr "${PKG}.zip" "${PKG}")
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "dist/rideharbor-${GITHUB_REF_NAME}.zip" \
+            --title "RideHarbor ${GITHUB_REF_NAME}" \
+            --notes-file docs/release-notes/${GITHUB_REF_NAME}.md

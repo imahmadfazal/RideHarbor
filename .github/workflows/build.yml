@@ -1,7 +1,9 @@
 # Continuous integration for RideHarbor.
-# Runs on every push and pull request: installs dependencies, runs the
-# backend unit tests (the quality gate: any failing test fails the build)
-# and builds the frontend.
+# Runs on every push and pull request. The build FAILS if:
+#   - any backend unit test fails,
+#   - backend line coverage of core logic drops below 70 %,
+#   - ESLint reports an error in the backend,
+#   - the frontend does not build.
 name: build
 
 on:
@@ -10,7 +12,7 @@ on:
 
 jobs:
   backend:
-    name: Backend tests
+    name: Backend lint, tests and coverage
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -23,8 +25,16 @@ jobs:
           cache: npm
           cache-dependency-path: backend_carRental_Project-main/package-lock.json
       - run: npm ci
-      - name: Unit tests (build fails if any test fails)
-        run: npm test
+      - name: Static analysis (errors fail the build)
+        run: npm run lint
+      - name: Unit tests + coverage gate (≥ 70 % lines on core logic)
+        run: npm run test:coverage
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: backend_carRental_Project-main/coverage/
 
   frontend:
     name: Frontend build
