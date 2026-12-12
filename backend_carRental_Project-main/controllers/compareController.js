@@ -45,6 +45,17 @@ async function activeCompanies() {
     return RentalCompany.find({ isActive: true }).lean();
 }
 
+/**
+ * What every comparison endpoint needs first: the visitor's location
+ * (or the E-9 default) and the active companies with their ids.
+ * @param {object} query the request's query string
+ */
+async function comparisonContext(query) {
+    const { origin, meta } = locationMeta(query);
+    const companies = await activeCompanies();
+    return { origin, meta, companies, companyIds: companies.map((c) => c._id) };
+}
+
 async function latestExtraction(companyIds) {
     const latest = await CompetitorPrice.findOne({ company: { $in: companyIds } })
         .sort({ extractedAt: -1 })
@@ -55,8 +66,7 @@ async function latestExtraction(companyIds) {
 
 // GET /api/compare/companies?lat=&lng=
 export async function getCompanies(req, res) {
-    const { origin, meta } = locationMeta(req.query);
-    const companies = await activeCompanies();
+    const { origin, meta, companies } = await comparisonContext(req.query);
 
     const counts = await CompetitorPrice.aggregate([
         { $match: { company: { $in: companies.map((c) => c._id) } } },
@@ -80,9 +90,7 @@ export async function getPrices(req, res) {
         return res.status(400).json({ message: `category must be "all" or one of: ${COMPARE_CATEGORIES.join(", ")}` });
     }
 
-    const { origin, meta } = locationMeta(req.query);
-    const companies = await activeCompanies();
-    const companyIds = companies.map((c) => c._id);
+    const { origin, meta, companies, companyIds } = await comparisonContext(req.query);
 
     const priceFilter = { company: { $in: companyIds } };
     if (category !== "all") priceFilter.category = category;
@@ -117,9 +125,7 @@ export async function searchModel(req, res) {
         return res.status(400).json({ message: "Type a car model (2–50 characters), e.g. \"civic\"." });
     }
 
-    const { origin, meta } = locationMeta(req.query);
-    const companies = await activeCompanies();
-    const companyIds = companies.map((c) => c._id);
+    const { origin, meta, companies, companyIds } = await comparisonContext(req.query);
 
     // Prefer the canonical model ("LC300" → "Land Cruiser"); otherwise
     // fall back to a plain text match on the stored names.
@@ -167,8 +173,7 @@ export async function getPriceDetail(req, res) {
         return res.status(404).json({ message: "Listing not found. Prices may have been refreshed since." });
     }
 
-    const { origin, meta } = locationMeta(req.query);
-    const companies = await activeCompanies();
+    const { origin, meta, companies } = await comparisonContext(req.query);
 
     const [sameModelPrices, cars] = await Promise.all([
         price.model
