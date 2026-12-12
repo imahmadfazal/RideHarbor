@@ -4,6 +4,23 @@ import { logger } from "../utils/logger.js";
 
 const log = logger.child("auth");
 
+/** True when the Authorization header carries a Bearer token. */
+function isBearer(header) {
+    return Boolean(header) && header.startsWith("Bearer ");
+}
+
+/**
+ * Verifies a "Bearer <jwt>" header and loads the matching user.
+ * @param {string} header the Authorization header value
+ * @returns {Promise<object|null>} the user, or null if the account no longer exists
+ * @throws {Error} when the token is malformed, has a bad signature or has expired
+ */
+async function userFromBearer(header) {
+    const token = header.split(" ")[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    return User.findById(decoded.id);
+}
+
 /**
  * protect
  * -------
@@ -14,15 +31,12 @@ const log = logger.child("auth");
 export async function protect(req, res, next) {
     const header = req.headers.authorization;
 
-    if (!header || !header.startsWith("Bearer ")) {
+    if (!isBearer(header)) {
         return res.status(401).json({ message: "Not authorized, no token provided" });
     }
 
     try {
-        const token = header.split(" ")[1];
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-        const user = await User.findById(decoded.id);
+        const user = await userFromBearer(header);
         if (!user) {
             return res.status(401).json({ message: "Not authorized, user no longer exists" });
         }
@@ -62,11 +76,9 @@ export function authorize(...roles) {
 export async function attachUserIfPresent(req, res, next) {
     const header = req.headers.authorization;
 
-    if (header && header.startsWith("Bearer ")) {
+    if (isBearer(header)) {
         try {
-            const token = header.split(" ")[1];
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
-            const user = await User.findById(decoded.id);
+            const user = await userFromBearer(header);
             if (user) req.user = user;
         } catch (err) {
             // Invalid/expired token — fall through and continue as a guest.
