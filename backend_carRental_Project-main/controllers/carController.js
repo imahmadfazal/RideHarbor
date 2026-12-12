@@ -77,12 +77,23 @@ async function attachAvailability(cars) {
     });
 }
 
+// Curated display order: by category, then admin-set order, then age.
+const FLEET_ORDER = { category: 1, order: 1, createdAt: 1 };
+
+/**
+ * Cars matching `filter`, in fleet display order, with availableUnits.
+ * @param {object} filter Mongoose filter, e.g. { isActive: true }
+ */
+async function listFleet(filter) {
+    const cars = await Car.find(filter).sort(FLEET_ORDER).lean();
+    return attachAvailability(cars);
+}
+
 // GET /api/cars — public. Powers the entire public fleet (home
 // collections, search results, car detail, booking lookup), so it only
 // returns active listings.
 export async function getCars(req, res) {
-    const cars = await Car.find({ isActive: true }).sort({ category: 1, order: 1, createdAt: 1 }).lean();
-    res.json({ cars: await attachAvailability(cars) });
+    res.json({ cars: await listFleet({ isActive: true }) });
 }
 
 // GET /api/cars/:id — public.
@@ -96,8 +107,7 @@ export async function getCarById(req, res) {
 // GET /api/cars/admin/all — admin only. Includes inactive listings so
 // the fleet management page can show/restore hidden cars too.
 export async function getAllCarsAdmin(req, res) {
-    const cars = await Car.find().sort({ category: 1, order: 1, createdAt: 1 }).lean();
-    res.json({ cars: await attachAvailability(cars) });
+    res.json({ cars: await listFleet({}) });
 }
 
 // POST /api/cars — admin only.
