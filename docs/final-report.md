@@ -40,7 +40,10 @@ tested, how the code was refactored and measured, and how it is built and releas
 | Admin (AI) | Refresh competitor prices with live progress, hide / show companies |
 | General | All prices in PKR, three colour themes, responsive layout |
 
-<figure><img src="report-images/compare-search.png" width="72%" alt="Figure 1. Compare Nearby Prices: searching “civic” lists every nearby company’s published Civic price, cheapest first, with distance, driver, Google rating, source link, update time and Call / WhatsApp buttons."><figcaption>Figure 1. Compare Nearby Prices: searching “civic” lists every nearby company’s published Civic price, cheapest first, with distance, driver, Google rating, source link, update time and Call / WhatsApp buttons.</figcaption></figure>
+<figure class="pair"><img src="report-images/booking-page.png" width="49%" alt="Figure 1. Customer booking page with the PKR price breakdown (left) and the admin dashboard (right)."> <img src="report-images/admin-dashboard.png" width="49%" alt="Figure 1. Customer booking page with the PKR price breakdown (left) and the admin dashboard (right)."><figcaption>Figure 1. Customer booking page with the PKR price breakdown (left) and the admin dashboard (right).</figcaption></figure>
+
+<figure><img src="report-images/compare-search.png" width="74%" alt="Figure 2. Compare Nearby Prices: searching “civic” lists every nearby company’s published Civic price, cheapest first, with distance, driver, rating, source link, update time and Call / WhatsApp buttons."><figcaption>Figure 2. Compare Nearby Prices: searching “civic” lists every nearby company’s published Civic price, cheapest first, with distance, driver, rating, source link, update time and Call / WhatsApp buttons.</figcaption></figure>
+
 
 ### 1.2 Technology
 
@@ -77,7 +80,8 @@ RideHarbor is a two-tier web application. The React client talks to an Express R
 | Domain logic | `utils/` | pure functions: scoring, validation, grouping, distance, pagination |
 | Model | `models/` | Mongoose schemas |
 
-<figure><img src="report-images/architecture.png" width="100%" alt="Figure 2. Architecture: React client, Express API layers, MongoDB, and the admin-only connections to competitor websites and the AI."><figcaption>Figure 2. Architecture: React client, Express API layers, MongoDB, and the admin-only connections to competitor websites and the AI.</figcaption></figure>
+<figure><img src="report-images/architecture.png" width="100%" alt="Figure 3. Architecture: React client, Express API layers, MongoDB, and the admin-only connections to competitor websites and the AI."><figcaption>Figure 3. Architecture: React client, Express API layers, MongoDB, and the admin-only connections to competitor websites and the AI.</figcaption></figure>
+
 
 Two decisions shaped the design:
 
@@ -106,6 +110,8 @@ match exactly:
   admin), company scrape status (*never → fetching → ok / no_prices / error /
   blocked_by_robots / no_website*), the refresh job (*idle ⇄ running*) and car visibility.
 
+<figure class="pair"><img src="report-images/state-booking.png" width="49%" alt="Figure 4. State diagrams: booking status (left) and the price-refresh job (right)."> <img src="report-images/state-refresh-job.png" width="49%" alt="Figure 4. State diagrams: booking status (left) and the price-refresh job (right)."><figcaption>Figure 4. State diagrams: booking status (left) and the price-refresh job (right).</figcaption></figure>
+
 ### 2.4 The price comparison pipeline
 
 ```
@@ -120,9 +126,9 @@ For the Islamabad demo this collected **276 validated prices** from 7 websites. 
 "found" prices that were not on the pages (for example a Lamborghini at PKR 800,000 and
 invented Prado rates in tests); the validation layer rejected them.
 
-<figure><img src="report-images/listing-detail.png" width="72%" alt="Figure 3. Listing detail page: photo gallery from the company’s site, PKR price, best-price badge, plain-language summary and contact / source / map buttons."><figcaption>Figure 3. Listing detail page: photo gallery from the company’s site, PKR price, best-price badge, plain-language summary and contact / source / map buttons.</figcaption></figure>
+<figure class="pair"><img src="report-images/listing-detail.png" width="49%" alt="Figure 5. Listing detail page with gallery, price check and contact buttons (left); AI Advisor recommendation with reasons (right, rule-based “Smart match” shown, used when the AI does not answer in time)."> <img src="report-images/ai-advisor.png" width="49%" alt="Figure 5. Listing detail page with gallery, price check and contact buttons (left); AI Advisor recommendation with reasons (right, rule-based “Smart match” shown, used when the AI does not answer in time)."><figcaption>Figure 5. Listing detail page with gallery, price check and contact buttons (left); AI Advisor recommendation with reasons (right, rule-based “Smart match” shown, used when the AI does not answer in time).</figcaption></figure>
 
-<figure><img src="report-images/ai-advisor.png" width="50%" alt="Figure 4. AI Advisor: best car for a 6-person Murree trip within PKR 20,000, with two alternatives and the reasons. Shown here is the rule-based “Smart match”, used when the AI does not answer in time."><figcaption>Figure 4. AI Advisor: best car for a 6-person Murree trip within PKR 20,000, with two alternatives and the reasons. Shown here is the rule-based “Smart match”, used when the AI does not answer in time.</figcaption></figure>
+
 
 ---
 
@@ -209,7 +215,8 @@ This is verified by the test `refreshAll_secondCallWhileRunning_isRejectedAndFir
 **Known limitation:** the guard protects one server process; running the CLI refresh at the
 same time as the admin refresh is not protected (documented as defect D20).
 
-<figure><img src="report-images/admin-competitor-prices.png" width="72%" alt="Figure 5. Admin → Competitor Prices: AI provider status, last refresh, refresh controls with live progress, and per-company scrape status."><figcaption>Figure 5. Admin → Competitor Prices: AI provider status, last refresh, refresh controls with live progress, and per-company scrape status.</figcaption></figure>
+<figure><img src="report-images/admin-competitor-prices.png" width="74%" alt="Figure 6. Admin → Competitor Prices: AI status, last refresh, refresh controls with live progress, per-company scrape status."><figcaption>Figure 6. Admin → Competitor Prices: AI status, last refresh, refresh controls with live progress, per-company scrape status.</figcaption></figure>
+
 
 ---
 
@@ -245,6 +252,8 @@ Four modules were developed test-first: the failing test was committed before th
 | `test: add failing contract tests for validateExtractedPrices` | `feat: enforce contracts in validateExtractedPrices` |
 | `test: add failing tests for levelled logger` | `feat: add levelled logger` |
 
+<figure><img src="report-images/test-first.png" width="80%" alt="Figure 7. Git history: each failing-test commit comes before its implementation commit."><figcaption>Figure 7. Git history: each failing-test commit comes before its implementation commit.</figcaption></figure>
+
 ### 7.3 Partitions and boundaries (excerpt)
 
 | Input | Valid | Invalid | Boundaries tested |
@@ -266,9 +275,9 @@ touches:
 
 The CI build fails if line coverage drops below 70 %.
 
-<figure><img src="report-images/coverage.png" width="68%" alt="Figure 6. c8 coverage report for the core logic (utils/ and services/)."><figcaption>Figure 6. c8 coverage report for the core logic (utils/ and services/).</figcaption></figure>
+<figure class="pair"><img src="report-images/coverage.png" width="49%" alt="Figure 8. c8 coverage report for the core logic (left) and the full suite of 137 tests passing (right)."> <img src="report-images/tests-passing.png" width="49%" alt="Figure 8. c8 coverage report for the core logic (left) and the full suite of 137 tests passing (right)."><figcaption>Figure 8. c8 coverage report for the core logic (left) and the full suite of 137 tests passing (right).</figcaption></figure>
 
-<figure><img src="report-images/tests-passing.png" width="48%" alt="Figure 7. The full unit test suite passing (137 tests)."><figcaption>Figure 7. The full unit test suite passing (137 tests).</figcaption></figure>
+
 
 ### 7.5 Defects
 
@@ -290,6 +299,8 @@ Three extra safeguards proved behaviour did not change:
 2. **18 real API responses** saved before the first refactoring and compared byte-for-byte
    after each one (identical every time);
 3. new tests for `refreshCompany`'s success path before it was refactored.
+
+<figure><img src="report-images/golden-master.png" width="72%" alt="Figure 9. The golden-master test: 189,000 scoring results identical after refactoring."><figcaption>Figure 9. The golden-master test: 189,000 scoring results identical after refactoring.</figcaption></figure>
 
 | Smell | Location | Technique |
 |---|---|---|
@@ -324,8 +335,14 @@ is a behaviour-affecting change and is planned separately.
   frontend + run guide + changelog) and publishes a GitHub Release with the notes.
 - **Versioning:** semantic versioning; first stable release `v1.0.0`; changes in `CHANGELOG.md`.
 - **Branching:** work was done on feature branches (`ci/…`, `docs/…`, `feat/…`, `test/…`,
-  `refactor/…`, `chore/…`) that reach `main` only through reviewed pull requests, with commit messages using
-  `feat:`, `fix:`, `test:`, `refactor:` and `docs:`.
+  `refactor/…`, `chore/…`) with commit messages using `feat:`, `fix:`, `test:`, `refactor:` and `docs:`,
+  pushed to a private GitHub repository; `release/1.0.0` holds the released code.
+- **Evidence:** the build workflow passed on GitHub (both jobs green), and pushing the tag `v1.0.0`
+  made the release workflow test, package and publish **GitHub Release v1.0.0** with
+  `rideharbor-v1.0.0.zip` (Figure 10). The package was also installed fresh and run successfully.
+
+<figure class="pair"><img src="report-images/ci-github-actions.png" width="49%" alt="Figure 10. GitHub Actions build run on GitHub, both jobs passed (left); GitHub Release v1.0.0 published by the release workflow (right)."> <img src="report-images/github-release.png" width="49%" alt="Figure 10. GitHub Actions build run on GitHub, both jobs passed (left); GitHub Release v1.0.0 published by the release workflow (right)."><figcaption>Figure 10. GitHub Actions build run on GitHub, both jobs passed (left); GitHub Release v1.0.0 published by the release workflow (right).</figcaption></figure>
+
 
 ---
 
