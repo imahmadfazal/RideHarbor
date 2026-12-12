@@ -88,11 +88,13 @@ listed for the two collections above.
 
 ## Team
 
-> **TODO (team):** add each member's name, roll number and main contribution here.
+| Name | Roll no. |
+|---|---|
+| Ahmad Fazal | 242201 |
+| Sufian Saeed | 242287 |
+| Huzaifa Ali | 242277 |
 
-| Name | Roll no. | Main contribution |
-|---|---|---|
-| | | |
+Course: SE 321 (Software Construction), Fall 2026, Air University Islamabad.
 
 ## AI assistance
 
