@@ -117,3 +117,19 @@ test("ruleAlternatives offers a cheaper and a closer option when possible", () =
     assert.ok(labels.length >= 1 && labels.length <= 2);
     assert.ok(labels.includes("Cheaper option"));
 });
+
+// ---- specifications (design by contract) ----
+
+test("rankListings_listingsNotAnArray_throwsPreconditionViolation", () => {
+    assert.throws(() => rankListings(undefined, parsePreferences({}).prefs), { name: "ContractViolationError" });
+});
+
+test("rankListings_limitZero_throwsPreconditionViolation", () => {
+    assert.throws(() => rankListings(all, parsePreferences({}).prefs, 0), { name: "ContractViolationError" });
+});
+
+test("rankListings_validInput_shortlistSortedAndWithinLimit", () => {
+    const { shortlist } = rankListings(all, parsePreferences({ purpose: "city" }).prefs, 3);
+    assert.ok(shortlist.length <= 3);
+    for (let i = 1; i < shortlist.length; i++) assert.ok(shortlist[i - 1].score >= shortlist[i].score);
+});

@@ -1,6 +1,7 @@
 import { COMPARE_CATEGORIES } from "../models/CompetitorPrice.js";
 import { normalizeModel } from "./normalizeModel.js";
 import { extractNumbers } from "./priceValidation.js";
+import { requires, ensures } from "./contracts.js";
 
 // Rule-based part of the "AI Advisor". It turns the visitor's needs
 // into a score for every saved listing, so the AI only ever chooses
@@ -194,8 +195,21 @@ export function scoreListing(listing, prefs, priceRange) {
  * Ranks all listings (search-row shape: price fields + company) and
  * returns the best `limit`, one per company+model so the shortlist
  * isn't five rates of the same car.
+ *
+ * Contract:
+ *  - pre:  listings is an array; limit is an integer ≥ 1
+ *  - post: shortlist has at most `limit` items, sorted by score (highest first)
+ *  - post: no company+model pair appears twice in the shortlist
+ *
+ * @param {Array<object>} listings search rows (price fields + company)
+ * @param {object} prefs cleaned preferences from {@link parsePreferences}
+ * @param {number} [limit=8] maximum shortlist size
+ * @returns {{shortlist: Array<object>, matched: number}}
  */
 export function rankListings(listings, prefs, limit = 8) {
+    requires(Array.isArray(listings), "listings must be an array");
+    requires(Number.isInteger(limit) && limit >= 1, "limit must be an integer ≥ 1");
+
     const prices = listings.map((l) => l.pricePerDay);
     const priceRange = prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null;
 
@@ -215,6 +229,10 @@ export function rankListings(listings, prefs, limit = 8) {
         shortlist.push(item);
         if (shortlist.length >= limit) break;
     }
+
+    ensures(shortlist.length <= limit, "shortlist has at most limit items");
+    ensures(shortlist.every((item, i) => i === 0 || shortlist[i - 1].score >= item.score), "shortlist is sorted by score, highest first");
+    ensures(new Set(shortlist.map((i) => `${i.company?.id}|${i.model}`)).size === shortlist.length, "one listing per company+model");
     return { shortlist, matched: scored.length };
 }
 
