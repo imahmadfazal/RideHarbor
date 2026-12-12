@@ -1,0 +1,498 @@
+/* ==========================================================================
+   AiAdvisor.css — "Which car is best for me?" panel
+   ========================================================================== */
+
+.ai-advisor {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 26px;
+    border-radius: var(--container-radius);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-active);
+    font-family: var(--font-body);
+    color: var(--color-text);
+}
+
+.ai-advisor__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.ai-advisor__eyebrow {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    margin-bottom: 8px;
+}
+
+.ai-advisor__title {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1;
+    margin-bottom: 8px;
+}
+
+.ai-advisor__intro {
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    max-width: 620px;
+}
+
+.ai-advisor__open,
+.ai-advisor__submit {
+    padding: 13px 24px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.3s var(--ease-premium), color 0.3s var(--ease-premium), box-shadow 0.3s var(--ease-premium);
+}
+
+.ai-advisor__open:hover,
+.ai-advisor__submit:hover:not(:disabled) {
+    background: transparent;
+    color: var(--color-accent);
+    box-shadow: 0 10px 30px var(--color-glow);
+}
+
+.ai-advisor__submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* ---- Form ---- */
+.ai-advisor__form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.ai-advisor__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+.ai-advisor__field--wide {
+    grid-column: 1 / -1;
+}
+
+.ai-advisor__field > span,
+.ai-advisor__field legend {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    padding: 0;
+    margin-bottom: 8px;
+}
+
+.ai-advisor__field input,
+.ai-advisor__field select,
+.ai-advisor__field textarea {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--color-border);
+    background: var(--color-input-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.25s var(--ease-premium);
+}
+
+.ai-advisor__field select option {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+}
+
+.ai-advisor__field textarea {
+    resize: vertical;
+}
+
+.ai-advisor__field input:focus,
+.ai-advisor__field select:focus,
+.ai-advisor__field textarea:focus {
+    border-color: var(--color-border-active);
+}
+
+.ai-advisor__field small {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+}
+
+.ai-advisor__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ai-advisor__chip {
+    padding: 9px 16px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.25s var(--ease-premium);
+}
+
+.ai-advisor__chip:hover {
+    border-color: var(--color-border-active);
+    color: var(--color-text);
+}
+
+.ai-advisor__chip--active,
+.ai-advisor__chip--active:hover {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.ai-advisor__segmented {
+    display: flex;
+    border-radius: 14px;
+    border: 1px solid var(--color-border);
+    overflow: hidden;
+}
+
+.ai-advisor__segmented button {
+    flex: 1;
+    padding: 11px 8px;
+    border: none;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-family: var(--font-body);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ai-advisor__segmented button + button {
+    border-left: 1px solid var(--color-border);
+}
+
+.ai-advisor__segmented .ai-advisor__segment--active {
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.ai-advisor__form-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 10px;
+}
+
+.ai-advisor__reset {
+    padding: 13px 22px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.ai-advisor__error {
+    color: var(--color-error);
+    font-size: 0.85rem;
+}
+
+/* ---- Result ---- */
+.ai-advisor__result {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 22px;
+    border-top: 1px solid var(--color-border);
+    scroll-margin-top: calc(var(--navbar-height) + var(--navbar-gap) + 16px);
+}
+
+.ai-advisor__empty {
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+}
+
+.ai-advisor__source {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ai-advisor__source-badge {
+    padding: 5px 12px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-border-active);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+}
+
+.ai-advisor__source-badge--ai {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.ai-advisor__source-text {
+    font-size: 0.76rem;
+    color: var(--color-text-muted);
+}
+
+.ai-advisor__top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 24px;
+    padding: 20px;
+    border-radius: 24px;
+    background: var(--color-surface-hover);
+    border: 1px solid var(--color-success-border);
+}
+
+.ai-advisor__top-photo {
+    width: 100%;
+    aspect-ratio: 16 / 11;
+    object-fit: cover;
+    border-radius: 18px;
+    background: var(--color-placeholder-bg);
+}
+
+.ai-advisor__photo--empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted);
+    font-size: 3rem;
+}
+
+.ai-advisor__top-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ai-advisor__label {
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-border);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+}
+
+.ai-advisor__label--best {
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.ai-advisor__car {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    line-height: 1;
+}
+
+.ai-advisor__car--small {
+    font-size: 1.5rem;
+}
+
+.ai-advisor__company {
+    font-size: 0.84rem;
+    color: var(--color-text-secondary);
+}
+
+.ai-advisor__price {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.ai-advisor__price small {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.ai-advisor__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ai-advisor__facts span {
+    padding: 4px 10px;
+    border-radius: var(--pill-radius);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+}
+
+.ai-advisor__why {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--color-surface);
+    border-left: 3px solid var(--color-success);
+}
+
+.ai-advisor__why strong {
+    display: block;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-success);
+    margin-bottom: 6px;
+}
+
+.ai-advisor__why p {
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--color-text);
+}
+
+.ai-advisor__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ai-advisor__btn {
+    padding: 10px 18px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-border-active);
+    color: var(--color-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.ai-advisor__btn--primary {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.ai-advisor__btn--whatsapp {
+    border-color: var(--color-success-border);
+    color: var(--color-success);
+}
+
+.ai-advisor__alts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.ai-advisor__alt {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border-radius: 20px;
+    background: var(--color-surface-hover);
+    border: 1px solid var(--color-border);
+}
+
+.ai-advisor__alt-photo {
+    width: 100%;
+    aspect-ratio: 16 / 8;
+    object-fit: cover;
+    border-radius: 14px;
+    background: var(--color-placeholder-bg);
+}
+
+.ai-advisor__alt-reason {
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.ai-advisor__link {
+    margin-top: auto;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ai-advisor__advice {
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px dashed var(--color-border-active);
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.ai-advisor__rh {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.84rem;
+}
+
+.ai-advisor__rh-car {
+    padding: 6px 14px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-accent);
+    color: var(--color-text);
+}
+
+.ai-advisor__rh-car small {
+    color: var(--color-text-muted);
+}
+
+.ai-advisor__how {
+    font-size: 0.74rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+}
+
+@media (max-width: 860px) {
+    .ai-advisor__form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ai-advisor__top {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .ai-advisor {
+        padding: 18px;
+    }
+
+    .ai-advisor__form,
+    .ai-advisor__alts {
+        grid-template-columns: 1fr;
+    }
+}

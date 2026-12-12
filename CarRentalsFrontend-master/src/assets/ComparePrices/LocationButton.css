@@ -1,0 +1,36 @@
+.location-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-accent);
+    background-color: var(--color-accent);
+    color: var(--color-accent-text);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.35s var(--ease-premium),
+        color 0.35s var(--ease-premium),
+        transform 0.25s var(--ease-premium),
+        box-shadow 0.35s var(--ease-premium);
+}
+
+.location-button:hover:not(:disabled) {
+    background-color: transparent;
+    color: var(--color-accent);
+    transform: scale(1.03);
+    box-shadow: 0 12px 35px var(--color-glow);
+}
+
+.location-button--active {
+    background-color: transparent;
+    color: var(--color-text);
+    border-color: var(--color-border-active);
+}
+
+.location-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}

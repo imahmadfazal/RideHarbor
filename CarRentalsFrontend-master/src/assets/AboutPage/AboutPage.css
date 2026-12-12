@@ -1,0 +1,366 @@
+/* ==========================================================================
+   AboutPage.css
+   Style sheets for premium brand about details and stats counters.
+   ========================================================================== */
+
+.about-page {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    background-color: var(--color-bg);
+    overflow-x: hidden;
+}
+
+.about-page__content {
+    width: 90%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: calc(var(--navbar-height) + var(--navbar-gap) + 40px) 0 100px;
+}
+
+/* ---- About Header ---- */
+.about-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto 60px;
+}
+
+.about-header__eyebrow {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    margin-bottom: 14px;
+    opacity: 0.75;
+}
+
+.about-header__title {
+    font-family: var(--font-display);
+    font-size: 56px;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
+    color: var(--color-text);
+    margin-bottom: 20px;
+}
+
+.about-header__subtext {
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+    opacity: 0.85;
+}
+
+/* ---- About Stats ---- */
+.about-stats {
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+    padding: 60px 0;
+    margin-bottom: 80px;
+}
+
+.about-stats__grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    text-align: center;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    opacity: 0; /* Animated by GSAP */
+}
+
+.stat-item__number {
+    font-family: var(--font-display);
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1;
+}
+
+.stat-item__label {
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-text-secondary);
+    opacity: 0.75;
+}
+
+/* ---- About Values ---- */
+.about-values {
+    margin-bottom: 80px;
+}
+
+.about-values__header,
+.about-team__header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 48px;
+    text-align: center;
+}
+
+.about-values__eyebrow,
+.about-team__eyebrow {
+    font-family: var(--font-body);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    margin-bottom: 10px;
+    opacity: 0.75;
+}
+
+.about-values__sec-title,
+.about-team__sec-title {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    color: var(--color-text);
+    margin: 0;
+}
+
+.about-values__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+}
+
+.value-card {
+    position: relative;
+    padding: 32px;
+    border-radius: 20px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    opacity: 0; /* Animated by GSAP */
+    transition: transform 0.3s var(--ease-premium),
+        border-color 0.3s var(--ease-premium);
+}
+
+.value-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--color-border-active);
+}
+
+.value-card__icon-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    margin-bottom: 20px;
+}
+
+.value-card__icon-wrap svg {
+    width: 20px;
+    height: 20px;
+}
+
+.value-card__title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-text);
+    margin: 0 0 12px 0;
+}
+
+.value-card__desc {
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+    opacity: 0.8;
+    margin: 0;
+}
+
+.value-card__border-glow {
+    position: absolute;
+    inset: -1px;
+    border-radius: 20px;
+    border: 2px solid transparent;
+    pointer-events: none;
+    z-index: 2;
+    transition: border-color 0.3s var(--ease-premium);
+}
+
+.value-card:hover .value-card__border-glow {
+    border-color: var(--color-glow);
+}
+
+/* ---- About Team ---- */
+.about-team {
+    margin-bottom: 40px;
+}
+
+.about-team__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+}
+
+.team-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 24px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    overflow: hidden;
+    opacity: 0; /* Animated by GSAP */
+    transition: transform 0.3s var(--ease-premium),
+        border-color 0.3s var(--ease-premium);
+}
+
+.team-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--color-border-active);
+}
+
+.team-card__img-wrap {
+    position: relative;
+    width: 100%;
+    height: 260px;
+    overflow: hidden;
+}
+
+.team-card__img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.8s var(--ease-premium);
+}
+
+.team-card__img-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 60%, var(--color-scrim-strong) 100%);
+}
+
+.team-card:hover img {
+    transform: scale(1.04);
+}
+
+.team-card__content {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+}
+
+.team-card__name {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-text);
+    margin: 0 0 4px 0;
+}
+
+.team-card__role {
+    font-family: var(--font-body);
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-text-secondary);
+    margin-bottom: 12px;
+    opacity: 0.7;
+}
+
+.team-card__bio {
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    opacity: 0.75;
+    margin: 0;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 992px) {
+    .about-header__title {
+        font-size: 42px;
+    }
+
+    .about-stats__grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 36px;
+    }
+
+    .about-team__grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+    }
+}
+
+@media (max-width: 768px) {
+    .about-page__content {
+        padding-top: calc(var(--navbar-height) + 32px);
+    }
+
+    .about-header {
+        margin-bottom: 48px;
+    }
+
+    .about-header__title {
+        font-size: 36px;
+    }
+
+    .about-header__subtext {
+        font-size: 0.95rem;
+    }
+
+    .about-values__sec-title,
+    .about-team__sec-title {
+        font-size: 1.8rem;
+    }
+
+    .about-values__grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+}
+
+@media (max-width: 576px) {
+    .about-stats__grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .about-team__grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .team-card__img-wrap {
+        height: 220px;
+    }
+}
+
+@media (max-width: 480px) {
+    .about-page__content {
+        padding-top: calc(64px + 16px + 20px);
+    }
+
+    .about-header__title {
+        font-size: 30px;
+    }
+
+    .stat-item__number {
+        font-size: 2.8rem;
+    }
+}

@@ -1,0 +1,121 @@
+.model-search {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.model-search__form {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+/* Visually hidden, still read by screen readers. */
+.model-search__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.model-search__input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 20px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-input-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.25s var(--ease-premium);
+}
+
+.model-search__input::placeholder {
+    color: var(--color-text-muted);
+}
+
+.model-search__input:focus {
+    border-color: var(--color-border-active);
+}
+
+.model-search__submit,
+.model-search__clear {
+    padding: 14px 24px;
+    border-radius: var(--pill-radius);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.3s var(--ease-premium), color 0.3s var(--ease-premium), opacity 0.2s;
+}
+
+.model-search__submit {
+    border: 1px solid var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.model-search__submit:hover:not(:disabled) {
+    background: transparent;
+    color: var(--color-accent);
+}
+
+.model-search__submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.model-search__clear {
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-secondary);
+}
+
+.model-search__clear:hover {
+    border-color: var(--color-border-active);
+    color: var(--color-text);
+}
+
+.model-search__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.model-search__chip {
+    padding: 6px 14px;
+    border-radius: var(--pill-radius);
+    border: 1px dashed var(--color-border);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: border-color 0.25s var(--ease-premium), color 0.25s var(--ease-premium);
+}
+
+.model-search__chip:hover,
+.model-search__chip--active {
+    border-style: solid;
+    border-color: var(--color-border-active);
+    color: var(--color-text);
+}
+
+@media (max-width: 560px) {
+    .model-search__form {
+        flex-wrap: wrap;
+    }
+
+    .model-search__input {
+        flex-basis: 100%;
+    }
+
+    .model-search__submit {
+        flex: 1;
+    }
+}

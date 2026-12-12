@@ -1,0 +1,174 @@
+/* ==========================================================================
+   AdminLayout.css
+   ========================================================================== */
+
+.admin-layout {
+    display: flex;
+    min-height: 100vh;
+    background-color: var(--color-bg);
+}
+
+.admin-layout__sidebar {
+    position: sticky;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    width: 260px;
+    flex-shrink: 0;
+    height: 100vh;
+    padding: 28px 20px;
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+}
+
+.admin-layout__brand {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    letter-spacing: 0.02em;
+    color: var(--color-text);
+    padding: 0 10px;
+    margin-bottom: 40px;
+}
+
+.admin-layout__brand-tag {
+    font-family: var(--font-body);
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-accent);
+    opacity: 0.85;
+}
+
+.admin-layout__nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+}
+
+.admin-layout__nav-link {
+    display: block;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    transition: background 0.25s var(--ease-premium), color 0.25s var(--ease-premium);
+}
+
+.admin-layout__nav-link:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+.admin-layout__nav-link--active {
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.admin-layout__nav-link--indent {
+    margin-left: 14px;
+    font-size: 0.82rem;
+}
+
+.admin-layout__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 18px;
+    border-top: 1px solid var(--color-border);
+}
+
+.admin-layout__site-link {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
+    padding: 0 10px;
+    transition: color 0.25s var(--ease-premium);
+}
+
+.admin-layout__site-link:hover {
+    color: var(--color-text);
+}
+
+.admin-layout__account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+}
+
+.admin-layout__account-name {
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-layout__logout {
+    font-family: var(--font-body);
+    font-size: 0.76rem;
+    color: var(--color-text-secondary);
+    text-decoration: underline;
+    flex-shrink: 0;
+    margin-left: 12px;
+}
+
+.admin-layout__logout:hover {
+    color: var(--color-text);
+}
+
+.admin-layout__content {
+    flex: 1;
+    min-width: 0;
+    padding: 40px 48px 80px;
+}
+
+@media (max-width: 900px) {
+    .admin-layout {
+        flex-direction: column;
+    }
+
+    .admin-layout__sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 16px 20px;
+    }
+
+    .admin-layout__brand {
+        margin-bottom: 0;
+    }
+
+    .admin-layout__nav {
+        flex-direction: row;
+        flex: unset;
+    }
+
+    .admin-layout__footer {
+        flex-direction: row;
+        align-items: center;
+        border-top: none;
+        padding-top: 0;
+        margin-left: auto;
+    }
+
+    .admin-layout__content {
+        padding: 28px 20px 60px;
+    }
+}

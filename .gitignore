@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Secrets: API keys and JWT secret live only in local .env files
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+dist-ssr/
+
+# Generated reports (the committed copies live in docs/)
+coverage/
+.c8_output/
+jsdoc-out/
+
+# Logs and OS / editor files
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

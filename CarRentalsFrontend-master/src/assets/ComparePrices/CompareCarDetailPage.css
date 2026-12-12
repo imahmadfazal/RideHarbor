@@ -1,0 +1,533 @@
+/* ==========================================================================
+   CompareCarDetailPage.css — one competitor listing, full page
+   ========================================================================== */
+
+.car-listing {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    background-color: var(--color-bg);
+    overflow-x: hidden;
+    font-family: var(--font-body);
+    color: var(--color-text);
+}
+
+.car-listing__content {
+    width: 92%;
+    max-width: 1240px;
+    margin: calc(var(--navbar-height) + var(--navbar-gap) + 32px) auto 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.car-listing__back {
+    align-self: flex-start;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    transition: color 0.25s var(--ease-premium);
+}
+
+.car-listing__back:hover {
+    color: var(--color-text);
+}
+
+.car-listing__status {
+    padding: 80px 0;
+    text-align: center;
+    color: var(--color-text-secondary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.car-listing__status--error {
+    color: var(--color-error);
+}
+
+/* ---- Hero: gallery + info panel ---- */
+.car-listing__hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+}
+
+.car-listing__gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.car-listing__main-photo {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--container-radius);
+    overflow: hidden;
+    background: var(--color-placeholder-bg);
+    border: 1px solid var(--color-border);
+}
+
+.car-listing__main-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.car-listing__no-photo {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+}
+
+.car-listing__no-photo svg {
+    font-size: 4rem;
+}
+
+.car-listing__thumbs {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.car-listing__thumb {
+    flex-shrink: 0;
+    width: 96px;
+    height: 64px;
+    padding: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: var(--color-placeholder-bg);
+    cursor: pointer;
+    opacity: 0.65;
+    transition: opacity 0.25s var(--ease-premium), border-color 0.25s var(--ease-premium);
+}
+
+.car-listing__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.car-listing__thumb:hover,
+.car-listing__thumb--active {
+    opacity: 1;
+    border-color: var(--color-accent);
+}
+
+.car-listing__photo-credit {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+}
+
+.car-listing__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 28px;
+    border-radius: var(--container-radius);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+}
+
+.car-listing__eyebrow {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+}
+
+.car-listing__title {
+    font-family: var(--font-display);
+    font-size: 3rem;
+    line-height: 1;
+    color: var(--color-text);
+}
+
+.car-listing__chips,
+.car-listing__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.car-listing__chip {
+    padding: 5px 12px;
+    border-radius: var(--pill-radius);
+    background: var(--color-surface-hover);
+    border: 1px solid var(--color-border);
+    font-size: 0.76rem;
+    color: var(--color-text-secondary);
+}
+
+.car-listing__price {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.car-listing__price-value {
+    font-family: var(--font-display);
+    font-size: 3.4rem;
+    line-height: 1;
+    color: var(--color-text);
+}
+
+.car-listing__price-unit {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+
+.car-listing__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-border);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+}
+
+.car-listing__badge--best {
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.car-listing__summary {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+}
+
+.car-listing__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.car-listing__btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 11px 18px;
+    border-radius: var(--pill-radius);
+    border: 1px solid var(--color-border-active);
+    color: var(--color-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: background 0.25s var(--ease-premium), color 0.25s var(--ease-premium), border-color 0.25s var(--ease-premium);
+}
+
+.car-listing__btn:hover {
+    background: var(--color-surface-hover);
+}
+
+.car-listing__btn--primary {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.car-listing__btn--primary:hover {
+    background: transparent;
+    color: var(--color-accent);
+}
+
+.car-listing__btn--whatsapp {
+    border-color: var(--color-success-border);
+    color: var(--color-success);
+}
+
+.car-listing__btn--whatsapp:hover {
+    background: var(--color-success-bg);
+}
+
+/* ---- Sections ---- */
+.car-listing__grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.car-listing__card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 26px;
+    border-radius: 24px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+}
+
+.car-listing__heading {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    line-height: 1;
+    color: var(--color-text);
+}
+
+.car-listing__section > .car-listing__heading {
+    margin-bottom: 14px;
+}
+
+.car-listing__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+    margin: 0;
+}
+
+.car-listing__facts-wide {
+    grid-column: 1 / -1;
+}
+
+.car-listing__facts dt {
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.car-listing__facts dd {
+    margin: 4px 0 0;
+    font-size: 0.88rem;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.car-listing__link {
+    color: var(--color-text-secondary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+}
+
+.car-listing__link:hover {
+    color: var(--color-text);
+}
+
+.car-listing__star {
+    color: var(--color-star);
+}
+
+/* ---- Price check ---- */
+.car-listing__stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.car-listing__stats div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--color-surface-hover);
+}
+
+.car-listing__stats span {
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.car-listing__stats strong {
+    font-size: 1rem;
+    color: var(--color-text);
+}
+
+.car-listing__range {
+    position: relative;
+    height: 8px;
+    margin: 6px 8px 0;
+    border-radius: var(--pill-radius);
+    background: linear-gradient(90deg, var(--color-success), var(--color-star), var(--color-error));
+    opacity: 0.85;
+}
+
+.car-listing__range-marker {
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--color-text);
+    border: 3px solid var(--color-bg);
+    transform: translate(-50%, -50%);
+}
+
+.car-listing__range-caption,
+.car-listing__note {
+    font-size: 0.76rem;
+    color: var(--color-text-muted);
+}
+
+/* ---- RideHarbor alternative ---- */
+.car-listing__rideharbor {
+    border-color: var(--color-accent);
+}
+
+.car-listing__rh-car {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.car-listing__rh-car img {
+    width: 140px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 14px;
+}
+
+.car-listing__rh-car > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 160px;
+}
+
+.car-listing__rh-price small {
+    color: var(--color-text-muted);
+}
+
+/* ---- Mini listings ---- */
+.car-listing__mini-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+}
+
+.car-listing__mini {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 18px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    transition: border-color 0.25s var(--ease-premium), background 0.25s var(--ease-premium);
+}
+
+.car-listing__mini:hover {
+    border-color: var(--color-border-active);
+    background: var(--color-surface-hover);
+}
+
+.car-listing__mini-photo {
+    flex-shrink: 0;
+    width: 84px;
+    height: 58px;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-placeholder-bg);
+    color: var(--color-text-muted);
+    font-size: 1.4rem;
+}
+
+.car-listing__mini-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.car-listing__mini-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.car-listing__mini-company {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+}
+
+.car-listing__mini-car {
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.car-listing__mini-meta {
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+}
+
+.car-listing__mini-price {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    white-space: nowrap;
+}
+
+.car-listing__disclaimer {
+    padding: 14px 18px;
+    border-radius: 16px;
+    border: 1px solid var(--color-border);
+    font-size: 0.76rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+}
+
+@media (max-width: 960px) {
+    .car-listing__hero,
+    .car-listing__grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .car-listing__stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .car-listing__title {
+        font-size: 2.3rem;
+    }
+
+    .car-listing__price-value {
+        font-size: 2.6rem;
+    }
+
+    .car-listing__panel,
+    .car-listing__card {
+        padding: 20px;
+    }
+
+    .car-listing__facts {
+        grid-template-columns: 1fr;
+    }
+
+    .car-listing__mini-list {
+        grid-template-columns: 1fr;
+    }
+}
