@@ -1,3 +1,5 @@
+import { requires, ensures } from "./contracts.js";
+
 // Anti-hallucination guard for AI-extracted prices.
 //
 // An LLM can invent a plausible-looking number. So we only keep a
@@ -41,8 +43,21 @@ export function priceAppearsInText(price, text) {
  *
  * pages: [{ url, text }]
  * returns { kept: [...], rejected: [{ item, reason }] }
+ *
+ * Contract:
+ *  - pre:  items and pages are arrays
+ *  - post: every item ends up either kept or rejected (none lost, none duplicated)
+ *  - post: every kept price is within the sane PKR range and was found in a page
+ *
+ * @param {Array<{pricePerDay: number}>} items candidate prices from the AI
+ * @param {Array<{url: string, text: string}>} pages the source pages' text
+ * @returns {{kept: Array, rejected: Array<{item: object, reason: string}>}}
+ * @throws {import("./contracts.js").ContractViolationError} when a precondition fails
  */
 export function validateExtractedPrices(items, pages) {
+    requires(Array.isArray(items), "items must be an array");
+    requires(Array.isArray(pages), "pages must be an array of { url, text }");
+
     const pageNumbers = pages.map((page) => ({ url: page.url, numbers: extractNumbers(page.text) }));
     const kept = [];
     const rejected = [];
@@ -61,5 +76,7 @@ export function validateExtractedPrices(items, pages) {
         kept.push({ ...item, pricePerDay: price, sourceUrl: page.url });
     }
 
+    ensures(kept.length + rejected.length === items.length, "every item is either kept or rejected");
+    ensures(kept.every((k) => isSanePrice(k.pricePerDay) && k.sourceUrl), "kept prices are sane and have a source page");
     return { kept, rejected };
 }
