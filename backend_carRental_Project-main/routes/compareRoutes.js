@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import {
     getCompanies,
     getPrices,
@@ -14,32 +14,32 @@ import { protect, authorize } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
+const MINUTE_MS = 60 * 1000;
+
+/**
+ * Builds a per-IP rate limiter with the project's standard options.
+ * @param {number} minutes length of the window
+ * @param {number} limit requests allowed per IP in that window
+ * @param {string} message shown to the client when the limit is hit
+ */
+function perIpLimit(minutes, limit, message) {
+    return rateLimit({
+        windowMs: minutes * MINUTE_MS,
+        limit,
+        standardHeaders: "draft-8",
+        legacyHeaders: false,
+        message: { message },
+    });
+}
+
 // Public comparison endpoints: 60 requests / 15 minutes per IP.
-const publicLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 60,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    message: { message: "Too many requests. Please wait a few minutes and try again." },
-});
+const publicLimiter = perIpLimit(15, 60, "Too many requests. Please wait a few minutes and try again.");
 
 // The AI Advisor calls the AI: 10 requests / 15 minutes per IP.
-const recommendLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    message: { message: "You've asked for a lot of recommendations. Please wait a few minutes and try again." },
-});
+const recommendLimiter = perIpLimit(15, 10, "You've asked for a lot of recommendations. Please wait a few minutes and try again.");
 
 // The refresh triggers scraping + AI calls: 5 / hour per IP.
-const refreshLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000,
-    limit: 5,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    message: { message: "Refresh limit reached (5 per hour). Please try again later." },
-});
+const refreshLimiter = perIpLimit(60, 5, "Refresh limit reached (5 per hour). Please try again later.");
 
 router.get("/companies", publicLimiter, getCompanies);
 router.get("/prices", publicLimiter, getPrices);
