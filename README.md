@@ -88,11 +88,11 @@ listed for the two collections above.
 
 ## Team
 
-| Name | Roll no. |
-|---|---|
-| Ahmad Fazal | 242201 |
-| Sufian Saeed | 242287 |
-| Huzaifa Ali | 242277 |
+| Name | Roll no. | Contribution |
+|---|---|---|
+| Ahmad Fazal | 242201 | Development, testing, documentation and release; all commits (GitHub: imahmadfazal) |
+| Sufian Saeed | 242287 | |
+| Huzaifa Ali | 242277 | |
 
 Course: SE 321 (Software Construction), Fall 2026, Air University Islamabad.
 
