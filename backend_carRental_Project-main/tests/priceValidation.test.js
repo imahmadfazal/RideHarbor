@@ -2,22 +2,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { extractNumbers, priceAppearsInText, validateExtractedPrices, isSanePrice } from "../utils/priceValidation.js";
 
-test("reads numbers written in different styles", () => {
+test("extractNumbers_differentStyles_readsAllAsIntegers", () => {
     const numbers = extractNumbers("Corolla Rs. 7,000/- per day, Civic 6000, BRV 7.5k, Prado 1,00,000 weekly");
     for (const n of [7000, 6000, 7500, 100000]) assert.ok(numbers.has(n), `missing ${n}`);
 });
 
-test("7k counts as 7000", () => {
+test("priceAppearsInText_kNotation_matchesThousands", () => {
     assert.ok(priceAppearsInText(7000, "Corolla only 7k/day"));
     assert.ok(priceAppearsInText(7000, "Corolla 7 K per day"));
 });
 
-test("rejects numbers that are not in the text (hallucinations)", () => {
+test("priceAppearsInText_numberNotInText_returnsFalse", () => {
     assert.equal(priceAppearsInText(8000, "Corolla 7,000 per day"), false);
     assert.equal(priceAppearsInText(700, "Corolla 7,000 per day"), false);
 });
 
-test("sane range check", () => {
+test("isSanePrice_boundaryValues_acceptsOnly1000To500000", () => {
     assert.equal(isSanePrice(999), false);
     assert.equal(isSanePrice(1000), true);
     assert.equal(isSanePrice(500000), true);
@@ -25,7 +25,7 @@ test("sane range check", () => {
     assert.equal(isSanePrice(NaN), false);
 });
 
-test("validateExtractedPrices keeps real prices and sets sourceUrl to the page that has them", () => {
+test("validateExtractedPrices_mixedItems_keepsRealPricesWithSourcePage", () => {
     const pages = [
         { url: "https://example.com/", text: "Welcome. Call 0300 1234567" },
         { url: "https://example.com/rates", text: "Toyota Corolla | 7,000 | Honda Civic | 6,000" },
@@ -43,7 +43,7 @@ test("validateExtractedPrices keeps real prices and sets sourceUrl to the page t
     assert.deepEqual(rejected.map((r) => r.reason), ["not_in_source_text", "out_of_range"]);
 });
 
-test("non-integer or missing prices are rejected", () => {
+test("validateExtractedPrices_nonIntegerOrMissingPrice_rejectsThem", () => {
     const { kept } = validateExtractedPrices(
         [{ model: "X", pricePerDay: NaN }, { model: "Y", pricePerDay: 7000.5 }],
         [{ url: "u", text: "7000.5 NaN" }]

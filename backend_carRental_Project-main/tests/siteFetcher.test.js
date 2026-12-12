@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { htmlToText, buildAiInput } from "../services/siteFetcher.js";
 import { parseAiResponse } from "../services/aiExtractor.js";
 
-test("htmlToText drops scripts/nav/footer and keeps table rows readable", () => {
+test("htmlToText_pageWithTable_dropsScriptsKeepsRows", () => {
     const html = `<html><body>
         <nav>Home | About</nav>
         <script>var secret = 123456;</script>
@@ -17,7 +17,7 @@ test("htmlToText drops scripts/nav/footer and keeps table rows readable", () => 
     assert.doesNotMatch(text, /secret|Copyright|About/);
 });
 
-test("htmlToText reads JSON-LD offers", () => {
+test("htmlToText_jsonLdOffers_extractsPrices", () => {
     const html = `<html><head><script type="application/ld+json">
         {"@type":"Product","name":"Toyota Corolla","offers":{"@type":"Offer","price":"7000","priceCurrency":"PKR"}}
     </script></head><body>Hi</body></html>`;
@@ -25,14 +25,14 @@ test("htmlToText reads JSON-LD offers", () => {
     assert.deepEqual(jsonLd, [{ name: "Toyota Corolla", price: "7000", currency: "PKR", unit: "" }]);
 });
 
-test("buildAiInput labels each page and stays under the cap", () => {
+test("buildAiInput_longPages_labelsPagesAndCaps15k", () => {
     const big = "x".repeat(20_000);
     const input = buildAiInput({ pages: [{ url: "https://a/", text: "Corolla 7000" }, { url: "https://a/b", text: big }], jsonLd: [] });
     assert.match(input, /=== PAGE: https:\/\/a\/ ===/);
     assert.ok(input.length <= 15_000);
 });
 
-test("parseAiResponse accepts {cars:[...]}, fenced JSON, and cleans fields", () => {
+test("parseAiResponse_fencedJson_returnsCleanItems", () => {
     const raw = '```json\n{"cars":[{"carNameRaw":"Corolla GLi","make":"Toyota","model":"Corolla","pricePerDay":"7,000","withDriver":true,"rateType":"local","category":"sedan"},{"carNameRaw":"","model":""}]}\n```';
     const items = parseAiResponse(raw);
     assert.equal(items.length, 1);
@@ -42,7 +42,7 @@ test("parseAiResponse accepts {cars:[...]}, fenced JSON, and cleans fields", () 
     assert.equal(items[0].currency, "PKR");
 });
 
-test("parseAiResponse: bad enum values fall back safely; invalid JSON throws", () => {
+test("parseAiResponse_badEnumsOrInvalidJson_fallsBackOrThrows", () => {
     const [item] = parseAiResponse('{"cars":[{"model":"X","pricePerDay":5000,"rateType":"weekly","category":"spaceship","withDriver":"yes"}]}');
     assert.equal(item.rateType, "unknown");
     assert.equal(item.category, "other");

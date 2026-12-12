@@ -11,21 +11,21 @@ import {
 
 const E9 = { lat: DEFAULT_LOCATION.lat, lng: DEFAULT_LOCATION.lng };
 
-test("haversine: same point is 0 km", () => {
+test("haversineKm_samePoint_returnsZero", () => {
     assert.equal(haversineKm(E9, E9), 0);
 });
 
-test("haversine: E-9 to G-9 Markaz is about 2.6 km", () => {
+test("haversineKm_e9ToG9Markaz_isAbout2point6Km", () => {
     const km = haversineKm(E9, { lat: 33.690918, lng: 73.032402 });
     assert.ok(km > 2.3 && km < 2.9, `got ${km}`);
 });
 
-test("haversine: Islamabad to Lahore is about 270 km", () => {
+test("haversineKm_islamabadToLahore_isAbout270Km", () => {
     const km = haversineKm(E9, { lat: 31.5204, lng: 74.3587 });
     assert.ok(km > 255 && km < 285, `got ${km}`);
 });
 
-test("parseLocation falls back to E-9 for missing or invalid input", () => {
+test("parseLocation_missingOrInvalidInput_fallsBackToE9", () => {
     assert.equal(parseLocation({}).usedDefaultLocation, true);
     assert.equal(parseLocation({ lat: "abc", lng: "73" }).usedDefaultLocation, true);
     assert.equal(parseLocation({ lat: "95", lng: "73" }).usedDefaultLocation, true);
@@ -36,7 +36,7 @@ test("parseLocation falls back to E-9 for missing or invalid input", () => {
     assert.deepEqual(ok.point, { lat: 33.7, lng: 73.05 });
 });
 
-test("distanceTo returns null without a location", () => {
+test("distanceTo_noLocation_returnsNull", () => {
     assert.equal(distanceTo(E9, null), null);
 });
 
@@ -59,7 +59,7 @@ const prices = [
     price("p4", "c3", "Civic", 5500),
 ];
 
-test("groups: nearest company first, online-only last, prices cheapest first", () => {
+test("groupPricesByCompany_mixedCompanies_nearestFirstOnlineLastCheapestFirst", () => {
     const groups = groupPricesByCompany(prices, companies, E9);
     assert.deepEqual(groups.map((g) => g.company.name), ["Near Co", "Far Co", "Online Co"]);
     assert.deepEqual(groups[0].prices.map((p) => p.pricePerDay), [7000, 9000]);
@@ -67,13 +67,13 @@ test("groups: nearest company first, online-only last, prices cheapest first", (
     assert.equal(groups[2].company.area, "Islamabad (online)");
 });
 
-test("groups: exactly one best price (the cheapest overall)", () => {
+test("groupPricesByCompany_severalPrices_flagsOnlyCheapestAsBest", () => {
     const groups = groupPricesByCompany(prices, companies, E9);
     const best = groups.flatMap((g) => g.prices).filter((p) => p.isBestPrice);
     assert.deepEqual(best.map((p) => p.pricePerDay), [5500]);
 });
 
-test("search rows: cheapest first, carrying company info", () => {
+test("buildSearchRows_sameModelPrices_cheapestFirstWithCompany", () => {
     const civic = prices.filter((p) => p.model === "Civic");
     const rows = buildSearchRows(civic, companies, E9);
     assert.deepEqual(rows.map((r) => r.pricePerDay), [5500, 6000, 9000]);
@@ -82,12 +82,12 @@ test("search rows: cheapest first, carrying company info", () => {
     assert.equal(rows[1].isBestPrice, false);
 });
 
-test("contact-only companies are those with no prices", () => {
+test("contactOnlyCompanies_companiesWithoutPrices_returnsOnlyThose", () => {
     const list = contactOnlyCompanies(companies, ["c1", "c2", "c3"], E9);
     assert.deepEqual(list.map((c) => c.name), ["Phone Co"]);
 });
 
-test("RideHarbor rows are PKR and mapped by category / model", () => {
+test("rideHarborRows_categoryOrModel_returnsPkrRowsForMatches", () => {
     const cars = [
         { id: "prado", name: "Toyota Prado", category: "suv", price: 289, image: "/a.jpg" },
         { id: "audi-r8", name: "Audi R8", category: "sports", price: 299, image: "/b.jpg" },

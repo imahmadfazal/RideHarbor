@@ -23,7 +23,7 @@ const hiace = listing("4", "Hiace", "van", 13000, { km: 20 });
 const selfDrive = listing("5", "Alto", "hatchback", 4000, { withDriver: false, km: 2 });
 const all = [corolla, civic, prado, hiace, selfDrive];
 
-test("parsePreferences validates and strips personal data from notes", () => {
+test("parsePreferences_personalDataInNotes_stripsItAndValidates", () => {
     const { prefs } = parsePreferences({
         purpose: "northern", passengers: "5", budget: "20000", driver: "with", category: "suv", model: "LC300",
         notes: "Call me on 0300 1234567 or a@b.com, see https://x.com — need big boot",
@@ -39,13 +39,13 @@ test("parsePreferences validates and strips personal data from notes", () => {
     assert.equal(parsePreferences({ purpose: "moon", driver: "robot" }).prefs.purpose, "");
 });
 
-test("passenger capacity by model, then category", () => {
+test("passengerCapacity_knownOrUnknownModel_usesModelThenCategory", () => {
     assert.equal(passengerCapacity({ model: "Hiace", category: "van" }), 12);
     assert.equal(passengerCapacity({ model: "Unknown", category: "7-seater" }), 6);
     assert.equal(passengerCapacity({ model: "Unknown", category: "other" }), null);
 });
 
-test("hard filters: too many passengers, wrong driver type, far over budget, wrong category", () => {
+test("scoreListing_impossibleListing_returnsNull", () => {
     const base = { purpose: "", passengers: null, budget: null, driver: "any", category: "any", model: null };
     assert.equal(scoreListing(corolla, { ...base, passengers: 6 }), null);
     assert.equal(scoreListing(selfDrive, { ...base, driver: "with" }), null);
@@ -55,31 +55,31 @@ test("hard filters: too many passengers, wrong driver type, far over budget, wro
     assert.ok(scoreListing(civic, { ...base, budget: 8000 })); // 9000 ≤ 8000 × 1.15 → allowed, penalised
 });
 
-test("northern trip for 6 with a driver → Prado ranks first", () => {
+test("rankListings_northernTripFor6WithDriver_pradoFirst", () => {
     const { prefs } = parsePreferences({ purpose: "northern", passengers: 6, driver: "with" });
     const { shortlist } = rankListings(all, prefs);
     assert.equal(shortlist[0].model, "Prado");
     assert.ok(!shortlist.some((i) => i.model === "Corolla")); // only fits 4
 });
 
-test("city trip on a budget → cheap nearby sedan wins and reasons mention the budget", () => {
+test("rankListings_cityTripOnBudget_cheapNearbySedanFirst", () => {
     const { prefs } = parsePreferences({ purpose: "city", passengers: 2, budget: 10000, driver: "with" });
     const { shortlist } = rankListings(all, prefs);
     assert.equal(shortlist[0].model, "Corolla");
     assert.ok(shortlist[0].reasons.some((r) => /under your PKR 10,000 budget/.test(r)));
 });
 
-test("asking for a model boosts it to the top", () => {
+test("rankListings_preferredModel_rankedFirst", () => {
     const { prefs } = parsePreferences({ model: "civic" });
     assert.equal(rankListings(all, prefs).shortlist[0].model, "Civic");
 });
 
-test("shortlist keeps one listing per company+model", () => {
+test("rankListings_twoRatesSameCar_keepsOne", () => {
     const twoRates = [listing("a", "Prado", "suv", 15000, { companyId: "x" }), listing("b", "Prado", "suv", 18000, { companyId: "x" })];
     assert.equal(rankListings(twoRates, parsePreferences({}).prefs).shortlist.length, 1);
 });
 
-test("reasonNumbersAreReal rejects invented prices, allows real ones and differences", () => {
+test("reasonNumbersAreReal_inventedPrice_returnsFalse", () => {
     const shortlist = [{ pricePerDay: 6000 }, { pricePerDay: 9000 }];
     assert.equal(reasonNumbersAreReal("Only PKR 6,000 a day, PKR 4,000 under your budget", shortlist, 10000), true);
     assert.equal(reasonNumbersAreReal("Just 3,000 more than the Corolla", shortlist, null), true);
@@ -87,7 +87,7 @@ test("reasonNumbersAreReal rejects invented prices, allows real ones and differe
     assert.equal(reasonNumbersAreReal("Fits 6 people, 3.8 km away", shortlist, null), true); // small numbers ignored
 });
 
-test("validateAiRecommendation keeps only real ids and replaces made-up reasons", () => {
+test("validateAiRecommendation_fakeIdsAndNumbers_keepsOnlyRealOnes", () => {
     const { shortlist } = rankListings(all, parsePreferences({ purpose: "city" }).prefs);
     const top = shortlist[0];
     const other = shortlist[1];
@@ -111,7 +111,7 @@ test("validateAiRecommendation keeps only real ids and replaces made-up reasons"
     assert.equal(validateAiRecommendation("not json", shortlist, null), null);
 });
 
-test("ruleAlternatives offers a cheaper and a closer option when possible", () => {
+test("ruleAlternatives_shortlist_offersCheaperOption", () => {
     const { shortlist } = rankListings(all, parsePreferences({ purpose: "northern" }).prefs);
     const labels = ruleAlternatives(shortlist).map((a) => a.label);
     assert.ok(labels.length >= 1 && labels.length <= 2);

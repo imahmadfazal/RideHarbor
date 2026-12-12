@@ -5,43 +5,43 @@ import { COMPARE_CATEGORIES } from "../models/CompetitorPrice.js";
 
 const modelOf = (text) => normalizeModel(text)?.model ?? null;
 
-test("Civic spellings all map to Civic", () => {
+test("normalizeModel_civicSpellings_returnsCivic", () => {
     for (const text of ["civic", "Honda Civic Oriel", "civic rs", "HONDA CIVIC 1.8 i-VTEC", "Civic Turbo"]) {
         assert.equal(modelOf(text), "Civic", text);
     }
 });
 
-test("Land Cruiser aliases", () => {
+test("normalizeModel_landCruiserAliases_returnsLandCruiser", () => {
     for (const text of ["land cruiser", "LC300", "Toyota Land Cruiser V8", "V8", "landcruiser zx"]) {
         assert.equal(modelOf(text), "Land Cruiser", text);
     }
 });
 
-test("Prado wins over Land Cruiser", () => {
+test("normalizeModel_landCruiserPrado_returnsPrado", () => {
     assert.equal(modelOf("Toyota Land Cruiser Prado TX"), "Prado");
     assert.equal(modelOf("prado"), "Prado");
 });
 
-test("Range Rover V8 is not a Land Cruiser", () => {
+test("normalizeModel_rangeRoverV8_returnsRangeRover", () => {
     assert.equal(modelOf("Range Rover Sport V8"), "Range Rover");
 });
 
-test("Hiace / Grand Cabin are vans", () => {
+test("normalizeModel_hiaceOrGrandCabin_returnsHiaceVan", () => {
     assert.deepEqual(normalizeModel("Toyota Grand Cabin"), { make: "Toyota", model: "Hiace", category: "van" });
     assert.equal(modelOf("hiace"), "Hiace");
 });
 
-test("Corolla variants and Corolla Cross", () => {
+test("normalizeModel_corollaVariantsAndCross_distinguishesThem", () => {
     assert.equal(modelOf("Corolla GLi"), "Corolla");
     assert.equal(modelOf("Toyota Corolla Altis Grande 1.8"), "Corolla");
     assert.equal(modelOf("Corolla Cross Hybrid"), "Corolla Cross");
 });
 
-test("BR-V spellings", () => {
+test("normalizeModel_brvSpellings_returnsBRV", () => {
     for (const text of ["BRV", "Honda BR-V", "br v"]) assert.equal(modelOf(text), "BR-V", text);
 });
 
-test("RideHarbor fleet names normalize", () => {
+test("normalizeModel_rideHarborFleetNames_returnsCanonicalModels", () => {
     assert.equal(modelOf("Toyota Prado"), "Prado");
     assert.equal(modelOf("Toyota Fortuner"), "Fortuner");
     assert.equal(modelOf("Mercedes S-Class"), "S-Class");
@@ -49,18 +49,18 @@ test("RideHarbor fleet names normalize", () => {
     assert.equal(modelOf("mercedes-amg-gt"), "AMG GT");
 });
 
-test("unknown text returns null", () => {
+test("normalizeModel_unknownOrEmptyText_returnsNull", () => {
     assert.equal(normalizeModel("spaceship"), null);
     assert.equal(normalizeModel(""), null);
     assert.equal(normalizeModel(null), null);
 });
 
-test("whole-word matching (no partial hits)", () => {
+test("normalizeModel_aliasInsideAnotherWord_doesNotMatch", () => {
     // "cultus" contains no alias like "city"; "capacity" must not match "city".
     assert.equal(modelOf("seating capacity"), null);
 });
 
-test("normalizeExtractedCar falls back to the AI's own names", () => {
+test("normalizeExtractedCar_unknownModel_fallsBackToAiNames", () => {
     const out = normalizeExtractedCar(
         { make: "chery", model: "tiggo 8", carNameRaw: "Chery Tiggo 8", category: "suv" },
         COMPARE_CATEGORIES

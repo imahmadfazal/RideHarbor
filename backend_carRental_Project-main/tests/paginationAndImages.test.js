@@ -6,14 +6,14 @@ import { extractImages, findImageForModel, findImagesForModel } from "../service
 
 // ---- pagination ----
 
-test("parsePagination: defaults, bad input and the 50 cap", () => {
+test("parsePagination_defaultsBadInputAndCap_returnsSafeValues", () => {
     assert.deepEqual(parsePagination({}), { page: 1, limit: 10 });
     assert.deepEqual(parsePagination({ page: "3", limit: "5" }), { page: 3, limit: 5 });
     assert.deepEqual(parsePagination({ page: "-2", limit: "abc" }), { page: 1, limit: 10 });
     assert.deepEqual(parsePagination({ page: "1.5", limit: "999" }), { page: 1, limit: 50 });
 });
 
-test("paginate: 16 items → page 2 has 6 items", () => {
+test("paginate_16ItemsPage2_returnsLast6", () => {
     const items = Array.from({ length: 16 }, (_, i) => i + 1);
     const first = paginate(items, { page: 1, limit: 10 });
     assert.deepEqual(first.items, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
@@ -23,7 +23,7 @@ test("paginate: 16 items → page 2 has 6 items", () => {
     assert.deepEqual(second.items, [11, 12, 13, 14, 15, 16]);
 });
 
-test("paginate: a page past the end is clamped; empty list is one empty page", () => {
+test("paginate_pagePastEndOrEmptyList_clampsToLastPage", () => {
     const result = paginate([1, 2, 3], { page: 9, limit: 10 });
     assert.equal(result.pagination.page, 1);
     assert.deepEqual(result.items, [1, 2, 3]);
@@ -32,7 +32,7 @@ test("paginate: a page past the end is clamped; empty list is one empty page", (
     assert.deepEqual(empty.pagination, { page: 1, limit: 10, totalItems: 0, totalPages: 1 });
 });
 
-test("paginateGroups pages by CAR rows and keeps company grouping", () => {
+test("paginateGroups_twoCompanies_pagesByCarRowsKeepingGroups", () => {
     const company = (id) => ({ id, name: id });
     const groups = [
         { company: company("a"), minPrice: 1, prices: [1, 2, 3, 4, 5, 6, 7].map((p) => ({ id: `a${p}` })) },
@@ -59,7 +59,7 @@ const html = `<html><body>
     <img src="/icons/whatsapp.png" alt="Prado">
 </body></html>`;
 
-test("extractImages tags photos with the car model and skips logos/icons", () => {
+test("extractImages_carCards_tagsModelsAndSkipsLogos", () => {
     const images = extractImages(cheerio.load(html), "https://example.com/cars/");
     assert.deepEqual(images, [
         { url: "https://example.com/up/a1.jpg", model: "Corolla" }, // alt text
@@ -69,7 +69,7 @@ test("extractImages tags photos with the car model and skips logos/icons", () =>
     ]);
 });
 
-test("findImageForModel prefers the page the price came from", () => {
+test("findImageForModel_photoOnSourcePage_prefersSourcePage", () => {
     const pages = [
         { url: "https://x/", images: [{ url: "https://x/home-civic.jpg", model: "Civic" }] },
         { url: "https://x/cars", images: [{ url: "https://x/cars-civic.jpg", model: "Civic" }] },
@@ -79,7 +79,7 @@ test("findImageForModel prefers the page the price came from", () => {
     assert.equal(findImageForModel(pages, "Prado", "https://x/cars"), "");
 });
 
-test("findImagesForModel: own page first, no duplicates, capped", () => {
+test("findImagesForModel_severalPages_ownPageFirstUniqueCapped", () => {
     const pages = [
         { url: "https://x/", images: [{ url: "https://x/a.jpg", model: "Civic" }, { url: "https://x/p.jpg", model: "Prado" }] },
         { url: "https://x/cars", images: [{ url: "https://x/b.jpg", model: "Civic" }, { url: "https://x/a.jpg", model: "Civic" }] },
@@ -89,7 +89,7 @@ test("findImagesForModel: own page first, no duplicates, capped", () => {
     assert.deepEqual(findImagesForModel(pages, "", "https://x/cars"), []);
 });
 
-test("modelPriceStats summarises the market for one model", () => {
+test("modelPriceStats_pkrAndUsdRows_summarisesPkrOnly", () => {
     const rows = [
         { pricePerDay: 5000, company: { id: "a" } },
         { pricePerDay: 8000, company: { id: "a" } },
