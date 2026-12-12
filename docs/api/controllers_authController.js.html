@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: controllers/authController.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: controllers/authController.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { OAuth2Client } from "google-auth-library";
+import User from "../models/User.js";
+import generateToken from "../utils/generateToken.js";
+import { logger } from "../utils/logger.js";
+
+const log = logger.child("auth");
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+/** Shapes the fields sent back to the client — never the password hash. */
+function toPublicUser(user) {
+    return {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone || "",
+        avatar: user.avatar || "",
+        role: user.role,
+    };
+}
+
+/**
+ * POST /api/auth/register
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function registerUser(req, res) {
+    const { name, email, password, phone } = req.body;
+
+    if (!name || !name.trim()) return res.status(400).json({ message: "Name is required." });
+    if (!email || !EMAIL_PATTERN.test(email)) {
+        return res.status(400).json({ message: "A valid email is required." });
+    }
+    if (!password || password.length &lt; 6) {
+        return res.status(400).json({ message: "Password must be at least 6 characters." });
+    }
+
+    const existing = await User.findOne({ email: email.toLowerCase() });
+    if (existing) {
+        return res.status(409).json({ message: "An account with that email already exists." });
+    }
+
+    const user = await User.create({ name, email, password, phone });
+
+    res.status(201).json({
+        user: toPublicUser(user),
+        token: generateToken(user),
+    });
+}
+
+/**
+ * POST /api/auth/login
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function loginUser(req, res) {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required." });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() }).select("+password");
+
+    if (!user || !user.password) {
+        return res.status(401).json({ message: "Invalid email or password." });
+    }
+
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+        return res.status(401).json({ message: "Invalid email or password." });
+    }
+
+    res.json({
+        user: toPublicUser(user),
+        token: generateToken(user),
+    });
+}
+
+/**
+ * POST /api/auth/google
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function googleAuth(req, res) {
+    const { credential } = req.body;
+
+    if (!credential) {
+        return res.status(400).json({ message: "Missing Google credential." });
+    }
+
+    let payload;
+    try {
+        const ticket = await googleClient.verifyIdToken({
+            idToken: credential,
+            audience: process.env.GOOGLE_CLIENT_ID,
+        });
+        payload = ticket.getPayload();
+    } catch (err) {
+        log.warn("Google sign-in rejected", err);
+        return res.status(401).json({ message: "Invalid Google credential." });
+    }
+
+    const { sub: googleId, email, name, picture } = payload;
+
+    let user = await User.findOne({ googleId });
+
+    if (!user) {
+        // Same email already registered with a password — link the accounts
+        // instead of creating a duplicate.
+        user = await User.findOne({ email: email.toLowerCase() });
+        if (user) {
+            user.googleId = googleId;
+            if (!user.avatar) user.avatar = picture;
+            await user.save();
+        } else {
+            user = await User.create({ name, email, googleId, avatar: picture });
+        }
+    }
+
+    res.json({
+        user: toPublicUser(user),
+        token: generateToken(user),
+    });
+}
+
+/**
+ * GET /api/auth/me — the signed-in user's public profile (used to re-check a stored session).
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function getMe(req, res) {
+    res.json({ user: toPublicUser(req.user) });
+}
+
+/**
+ * GET /api/auth/users  (admin only — demonstrates role-based authorization)
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function getAllUsers(req, res) {
+    const users = await User.find().sort({ createdAt: -1 });
+    res.json({ users: users.map(toPublicUser) });
+}
+
+const ROLES = ["customer", "admin"];
+
+/**
+ * PATCH /api/auth/users/:id/role — admin only. Promotes/demotes a
+ * user. Blocks an admin from demoting their own account so the panel
+ * can never be locked out by a solo admin removing their own access.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function updateUserRole(req, res) {
+    const { role } = req.body;
+    if (!ROLES.includes(role)) {
+        return res.status(400).json({ message: "Role must be one of: " + ROLES.join(", ") });
+    }
+
+    if (String(req.params.id) === String(req.user._id) &amp;&amp; role !== "admin") {
+        return res.status(400).json({ message: "You can't remove your own admin access." });
+    }
+
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found." });
+
+    user.role = role;
+    await user.save();
+
+    res.json({ user: toPublicUser(user) });
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-utils_contracts.html">utils/contracts</a></li><li><a href="module-utils_logger.html">utils/logger</a></li></ul><h3>Classes</h3><ul><li><a href="AiNotConfiguredError.html">AiNotConfiguredError</a></li><li><a href="RobotsBlockedError.html">RobotsBlockedError</a></li><li><a href="module-utils_contracts.ContractViolationError.html">ContractViolationError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#COMPARE_CATEGORIES">COMPARE_CATEGORIES</a></li><li><a href="global.html#DEFAULT_LOCATION">DEFAULT_LOCATION</a></li><li><a href="global.html#DEFAULT_PAGE_SIZE">DEFAULT_PAGE_SIZE</a></li><li><a href="global.html#DRIVER_PREFS">DRIVER_PREFS</a></li><li><a href="global.html#KNOWN_MODEL_SUGGESTIONS">KNOWN_MODEL_SUGGESTIONS</a></li><li><a href="global.html#MAX_DAILY_PKR">MAX_DAILY_PKR</a></li><li><a href="global.html#MAX_PAGE_SIZE">MAX_PAGE_SIZE</a></li><li><a href="global.html#MAX_TOTAL_CHARS">MAX_TOTAL_CHARS</a></li><li><a href="global.html#MIN_DAILY_PKR">MIN_DAILY_PKR</a></li><li><a href="global.html#PURPOSES">PURPOSES</a></li><li><a href="global.html#RATE_TYPES">RATE_TYPES</a></li><li><a href="global.html#RECOMMEND_SYSTEM_PROMPT">RECOMMEND_SYSTEM_PROMPT</a></li><li><a href="global.html#SCORE">SCORE</a></li><li><a href="global.html#SCORERS">SCORERS</a></li><li><a href="global.html#SYSTEM_PROMPT">SYSTEM_PROMPT</a></li><li><a href="global.html#USER_AGENT">USER_AGENT</a></li><li><a href="global.html#askAi">askAi</a></li><li><a href="global.html#assertAiConfigured">assertAiConfigured</a></li><li><a href="global.html#attachUserIfPresent">attachUserIfPresent</a></li><li><a href="global.html#authorize">authorize</a></li><li><a href="global.html#buildAiInput">buildAiInput</a></li><li><a href="global.html#buildRecommendPrompt">buildRecommendPrompt</a></li><li><a href="global.html#buildSearchRows">buildSearchRows</a></li><li><a href="global.html#cacheHours">cacheHours</a></li><li><a href="global.html#cacheKeyFor">cacheKeyFor</a></li><li><a href="global.html#clean">clean</a></li><li><a href="global.html#clearRecommendationCache">clearRecommendationCache</a></li><li><a href="global.html#compareByDistance">compareByDistance</a></li><li><a href="global.html#comparisonContext">comparisonContext</a></li><li><a href="global.html#contactOnlyCompanies">contactOnlyCompanies</a></li><li><a href="global.html#createBooking">createBooking</a></li><li><a href="global.html#createCar">createCar</a></li><li><a href="global.html#dedupe">dedupe</a></li><li><a href="global.html#deleteCar">deleteCar</a></li><li><a href="global.html#distanceTo">distanceTo</a></li><li><a href="global.html#errorHandler">errorHandler</a></li><li><a href="global.html#extractImages">extractImages</a></li><li><a href="global.html#extractJsonLd">extractJsonLd</a></li><li><a href="global.html#extractNumbers">extractNumbers</a></li><li><a href="global.html#extractPrices">extractPrices</a></li><li><a href="global.html#failWithReason">failWithReason</a></li><li><a href="global.html#fetchSite">fetchSite</a></li><li><a href="global.html#fileWords">fileWords</a></li><li><a href="global.html#findImageForModel">findImageForModel</a></li><li><a href="global.html#findImagesForModel">findImagesForModel</a></li><li><a href="global.html#findPriceLinks">findPriceLinks</a></li><li><a href="global.html#firstFromSrcset">firstFromSrcset</a></li><li><a href="global.html#generateJson">generateJson</a></li><li><a href="global.html#getAiConfig">getAiConfig</a></li><li><a href="global.html#getAllCarsAdmin">getAllCarsAdmin</a></li><li><a href="global.html#getAllUsers">getAllUsers</a></li><li><a href="global.html#getBookings">getBookings</a></li><li><a href="global.html#getCarById">getCarById</a></li><li><a href="global.html#getCars">getCars</a></li><li><a href="global.html#getCompanies">getCompanies</a></li><li><a href="global.html#getCompanySource">getCompanySource</a></li><li><a href="global.html#getMe">getMe</a></li><li><a href="global.html#getMyBookings">getMyBookings</a></li><li><a href="global.html#getPriceDetail">getPriceDetail</a></li><li><a href="global.html#getPrices">getPrices</a></li><li><a href="global.html#getRecommendation">getRecommendation</a></li><li><a href="global.html#getRefreshState">getRefreshState</a></li><li><a href="global.html#getStats">getStats</a></li><li><a href="global.html#getStatus">getStatus</a></li><li><a href="global.html#googleAuth">googleAuth</a></li><li><a href="global.html#groupPricesByCompany">groupPricesByCompany</a></li><li><a href="global.html#haversineKm">haversineKm</a></li><li><a href="global.html#htmlToText">htmlToText</a></li><li><a href="global.html#isBearer">isBearer</a></li><li><a href="global.html#isPlacesConfigured">isPlacesConfigured</a></li><li><a href="global.html#isSanePrice">isSanePrice</a></li><li><a href="global.html#isStale">isStale</a></li><li><a href="global.html#listFleet">listFleet</a></li><li><a href="global.html#loadData">loadData</a></li><li><a href="global.html#loadRobots">loadRobots</a></li><li><a href="global.html#loginUser">loginUser</a></li><li><a href="global.html#markBestPrice">markBestPrice</a></li><li><a href="global.html#modelPriceStats">modelPriceStats</a></li><li><a href="global.html#noMatchResult">noMatchResult</a></li><li><a href="global.html#normalizeExtractedCar">normalizeExtractedCar</a></li><li><a href="global.html#normalizeModel">normalizeModel</a></li><li><a href="global.html#notFound">notFound</a></li><li><a href="global.html#pagesForValidation">pagesForValidation</a></li><li><a href="global.html#paginate">paginate</a></li><li><a href="global.html#paginateGroups">paginateGroups</a></li><li><a href="global.html#parseAiResponse">parseAiResponse</a></li><li><a href="global.html#parseLocation">parseLocation</a></li><li><a href="global.html#parsePagination">parsePagination</a></li><li><a href="global.html#parsePreferences">parsePreferences</a></li><li><a href="global.html#passengerCapacity">passengerCapacity</a></li><li><a href="global.html#perIpLimit">perIpLimit</a></li><li><a href="global.html#priceAppearsInText">priceAppearsInText</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#rankListings">rankListings</a></li><li><a href="global.html#readPricesWithAi">readPricesWithAi</a></li><li><a href="global.html#readWebsite">readWebsite</a></li><li><a href="global.html#reasonNumbersAreReal">reasonNumbersAreReal</a></li><li><a href="global.html#recommend">recommend</a></li><li><a href="global.html#refreshAll">refreshAll</a></li><li><a href="global.html#refreshCompany">refreshCompany</a></li><li><a href="global.html#registerUser">registerUser</a></li><li><a href="global.html#replacePrices">replacePrices</a></li><li><a href="global.html#rideHarborAlternatives">rideHarborAlternatives</a></li><li><a href="global.html#rideHarborCarsForCategory">rideHarborCarsForCategory</a></li><li><a href="global.html#rideHarborCarsForModel">rideHarborCarsForModel</a></li><li><a href="global.html#ruleAlternatives">ruleAlternatives</a></li><li><a href="global.html#ruleBasedAnswer">ruleBasedAnswer</a></li><li><a href="global.html#ruleReason">ruleReason</a></li><li><a href="global.html#sameSite">sameSite</a></li><li><a href="global.html#scoreListing">scoreListing</a></li><li><a href="global.html#searchModel">searchModel</a></li><li><a href="global.html#slugify">slugify</a></li><li><a href="global.html#startRefresh">startRefresh</a></li><li><a href="global.html#syncCompaniesFromPlaces">syncCompaniesFromPlaces</a></li><li><a href="global.html#titleCase">titleCase</a></li><li><a href="global.html#toPriceRow">toPriceRow</a></li><li><a href="global.html#toPublicCompany">toPublicCompany</a></li><li><a href="global.html#toPublicUser">toPublicUser</a></li><li><a href="global.html#toRideHarborRow">toRideHarborRow</a></li><li><a href="global.html#toWhatsappDigits">toWhatsappDigits</a></li><li><a href="global.html#todayDateString">todayDateString</a></li><li><a href="global.html#updateBookingStatus">updateBookingStatus</a></li><li><a href="global.html#updateCar">updateCar</a></li><li><a href="global.html#updateCompany">updateCompany</a></li><li><a href="global.html#updateUserRole">updateUserRole</a></li><li><a href="global.html#userFromBearer">userFromBearer</a></li><li><a href="global.html#validateAiRecommendation">validateAiRecommendation</a></li><li><a href="global.html#validateExtractedPrices">validateExtractedPrices</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

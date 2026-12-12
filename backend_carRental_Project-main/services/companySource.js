@@ -13,10 +13,18 @@ const log = logger.child("places");
 // admin-only refresh (button or `npm run compare:refresh`), never from
 // a public page load. Public pages read from MongoDB only.
 
+/**
+ * Which company list is used: "static" (seeded list, default) or "places" (Google Places), from COMPANY_SOURCE.
+ * @returns {"static"|"places"}
+ */
 export function getCompanySource() {
     return (process.env.COMPANY_SOURCE || "static").trim().toLowerCase() === "places" ? "places" : "static";
 }
 
+/**
+ * Whether a Google Places API key is set.
+ * @returns {boolean}
+ */
 export function isPlacesConfigured() {
     return Boolean(process.env.GOOGLE_PLACES_API_KEY?.trim());
 }
@@ -28,6 +36,11 @@ export function toWhatsappDigits(phone) {
     return /^923\d{9}$/.test(digits) ? digits : "";
 }
 
+/**
+ * URL-safe identifier from a name: lowercase, dashes, at most 80 characters.
+ * @param {string} text
+ * @returns {string}
+ */
 export function slugify(text) {
     return String(text || "")
         .toLowerCase()

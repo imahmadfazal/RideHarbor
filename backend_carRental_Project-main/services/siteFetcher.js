@@ -12,10 +12,16 @@ const log = logger.child("fetch");
 //   - 10 second timeout per request
 // Returns plain text (for the AI) plus any JSON-LD price data.
 
+/**
+ * User-Agent sent to competitor websites so site owners can identify the project.
+ */
 export const USER_AGENT = "RideHarborStudentProject/1.0";
 const TIMEOUT_MS = 10_000;
 const MAX_PAGES = 3;
 const MAX_CHARS_PER_PAGE = 8_000;
+/**
+ * Maximum characters of website text sent to the AI per company.
+ */
 export const MAX_TOTAL_CHARS = 15_000;
 const PRICE_LINK = /rent|rate|price|fleet|car|vehicle/i;
 // Pages that list many cars / rates at once are worth more than a
@@ -26,6 +32,9 @@ const LISTING_LABEL = /^(our |all |view all |see all )?(cars|fleet|vehicles)$/i;
 const CITY_PAGE = /islamabad/i;
 const SKIP_LINK = /\.(jpe?g|png|gif|webp|svg|pdf|zip|mp4)(\?|$)|wp-login|\/feed\/?$|#|mailto:|tel:|whatsapp|wa\.me/i;
 
+/**
+ * Thrown when a site's robots.txt does not allow reading its homepage.
+ */
 export class RobotsBlockedError extends Error {
     constructor(url) {
         super(`robots.txt disallows ${url}`);
@@ -373,6 +382,11 @@ export function findImagesForModel(pages, model, sourceUrl, max = 6) {
     return urls;
 }
 
+/**
+ * The pages used by the anti-hallucination check. JSON-LD offers count as a source too, attributed to the homepage.
+ * @param {{pages: Array<{url: string, text: string}>, jsonLd: Array}} site
+ * @returns {Array<{url: string, text: string}>}
+ */
 export function pagesForValidation({ pages, jsonLd }) {
     if (jsonLd.length === 0) return pages;
     return [...pages, { url: pages[0].url, text: JSON.stringify(jsonLd) }];

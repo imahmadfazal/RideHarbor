@@ -22,6 +22,9 @@ const RETRY_DELAYS_MS = [5_000, 20_000];
 
 class RetryableAiError extends Error {}
 
+/**
+ * Thrown when no usable AI key / provider is configured in the backend .env.
+ */
 export class AiNotConfiguredError extends Error {
     constructor(message) {
         super(message);
@@ -62,6 +65,9 @@ export function assertAiConfigured() {
     return config;
 }
 
+/**
+ * Instructions sent to the AI for price extraction: only prices written in the text, daily rates only, strict JSON shape.
+ */
 export const SYSTEM_PROMPT = `You extract car rental prices from the text of a car rental company's website.
 
 Rules:

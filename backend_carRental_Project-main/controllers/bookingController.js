@@ -23,14 +23,18 @@ function validateBookingPayload(body) {
     return errors;
 }
 
-// POST /api/bookings
-// Public (guest checkout allowed) — attachUserIfPresent links the
-// booking to an account when the requester happens to be signed in.
-//
-// Fields are whitelisted explicitly rather than spreading req.body
-// directly into Booking.create(): this data includes ID card photos
-// and contact details, so it isn't safe to trust arbitrary extra
-// client-supplied fields (e.g. a spoofed `status` or `user`).
+/**
+ * POST /api/bookings
+ * Public (guest checkout allowed) — attachUserIfPresent links the
+ * booking to an account when the requester happens to be signed in.
+ *
+ * Fields are whitelisted explicitly rather than spreading req.body
+ * directly into Booking.create(): this data includes ID card photos
+ * and contact details, so it isn't safe to trust arbitrary extra
+ * client-supplied fields (e.g. a spoofed `status` or `user`).
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function createBooking(req, res) {
     const errors = validateBookingPayload(req.body);
     if (errors.length > 0) {
@@ -88,7 +92,11 @@ export async function createBooking(req, res) {
     });
 }
 
-// GET /api/bookings — admin only. Powers the admin bookings dashboard.
+/**
+ * GET /api/bookings — admin only. Powers the admin bookings dashboard.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getBookings(req, res) {
     const bookings = await Booking.find().sort({ createdAt: -1 });
     res.json({ bookings });
@@ -96,9 +104,13 @@ export async function getBookings(req, res) {
 
 const BOOKING_STATUSES = ["pending", "confirmed", "cancelled"];
 
-// PATCH /api/bookings/:id/status — admin only. This is the "approve /
-// deny" action the admin panel exposes; it's the only place a
-// booking's status can change.
+/**
+ * PATCH /api/bookings/:id/status — admin only. This is the "approve /
+ * deny" action the admin panel exposes; it's the only place a
+ * booking's status can change.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function updateBookingStatus(req, res) {
     const { status } = req.body;
     if (!BOOKING_STATUSES.includes(status)) {
@@ -114,11 +126,15 @@ export async function updateBookingStatus(req, res) {
     res.json({ booking });
 }
 
-// GET /api/bookings/mine — the signed-in user's own upcoming/active
-// bookings, newest first. Bookings whose returnDate has already passed
-// are excluded here (this only affects what the user sees on "My
-// Bookings" — the record itself isn't deleted, since an eventual admin
-// panel still needs full rental history).
+/**
+ * GET /api/bookings/mine — the signed-in user's own upcoming/active
+ * bookings, newest first. Bookings whose returnDate has already passed
+ * are excluded here (this only affects what the user sees on "My
+ * Bookings" — the record itself isn't deleted, since an eventual admin
+ * panel still needs full rental history).
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getMyBookings(req, res) {
     const bookings = await Booking.find({
         user: req.user._id,

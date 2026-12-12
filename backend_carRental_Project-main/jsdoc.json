@@ -1,0 +1,13 @@
+{
+  "source": {
+    "include": ["config", "controllers", "middleware", "models", "routes", "services", "utils", "README.md"],
+    "includePattern": "\\.js$"
+  },
+  "sourceType": "module",
+  "opts": {
+    "destination": "../docs/api",
+    "recurse": true,
+    "readme": "README.md"
+  },
+  "templates": { "cleverLinks": true, "default": { "includeDate": false } }
+}

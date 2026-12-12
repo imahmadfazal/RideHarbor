@@ -119,6 +119,9 @@ function titleCase(text) {
         .replace(/\b([a-z])/g, (m) => m.toUpperCase());
 }
 
+/**
+ * Popular local models offered as quick-search suggestions.
+ */
 export const KNOWN_MODEL_SUGGESTIONS = ["Corolla", "Civic", "City", "BR-V", "Prado", "Fortuner", "Land Cruiser", "Hiace"];
 
 /**

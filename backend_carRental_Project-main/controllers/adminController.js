@@ -2,9 +2,13 @@ import User from "../models/User.js";
 import Booking from "../models/Booking.js";
 import Car from "../models/Car.js";
 
-// GET /api/admin/stats — admin only. Powers the dashboard's at-a-glance
-// cards. Kept as one aggregate call instead of making the frontend hit
-// three separate list endpoints just to count them.
+/**
+ * GET /api/admin/stats — admin only. Powers the dashboard's at-a-glance
+ * cards. Kept as one aggregate call instead of making the frontend hit
+ * three separate list endpoints just to count them.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getStats(req, res) {
     const [totalUsers, totalCars, activeCars, bookingsByStatus, revenueAgg] = await Promise.all([
         User.countDocuments(),

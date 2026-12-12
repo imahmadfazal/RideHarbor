@@ -20,7 +20,11 @@ function toPublicUser(user) {
     };
 }
 
-// POST /api/auth/register
+/**
+ * POST /api/auth/register
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function registerUser(req, res) {
     const { name, email, password, phone } = req.body;
 
@@ -45,7 +49,11 @@ export async function registerUser(req, res) {
     });
 }
 
-// POST /api/auth/login
+/**
+ * POST /api/auth/login
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function loginUser(req, res) {
     const { email, password } = req.body;
 
@@ -70,7 +78,11 @@ export async function loginUser(req, res) {
     });
 }
 
-// POST /api/auth/google
+/**
+ * POST /api/auth/google
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function googleAuth(req, res) {
     const { credential } = req.body;
 
@@ -113,12 +125,20 @@ export async function googleAuth(req, res) {
     });
 }
 
-// GET /api/auth/me
+/**
+ * GET /api/auth/me — the signed-in user's public profile (used to re-check a stored session).
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getMe(req, res) {
     res.json({ user: toPublicUser(req.user) });
 }
 
-// GET /api/auth/users  (admin only — demonstrates role-based authorization)
+/**
+ * GET /api/auth/users  (admin only — demonstrates role-based authorization)
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getAllUsers(req, res) {
     const users = await User.find().sort({ createdAt: -1 });
     res.json({ users: users.map(toPublicUser) });
@@ -126,9 +146,13 @@ export async function getAllUsers(req, res) {
 
 const ROLES = ["customer", "admin"];
 
-// PATCH /api/auth/users/:id/role — admin only. Promotes/demotes a
-// user. Blocks an admin from demoting their own account so the panel
-// can never be locked out by a solo admin removing their own access.
+/**
+ * PATCH /api/auth/users/:id/role — admin only. Promotes/demotes a
+ * user. Blocks an admin from demoting their own account so the panel
+ * can never be locked out by a solo admin removing their own access.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function updateUserRole(req, res) {
     const { role } = req.body;
     if (!ROLES.includes(role)) {

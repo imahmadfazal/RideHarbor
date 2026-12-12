@@ -64,7 +64,11 @@ async function latestExtraction(companyIds) {
     return latest?.extractedAt || null;
 }
 
-// GET /api/compare/companies?lat=&lng=
+/**
+ * GET /api/compare/companies?lat=&lng=
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getCompanies(req, res) {
     const { origin, meta, companies } = await comparisonContext(req.query);
 
@@ -81,9 +85,13 @@ export async function getCompanies(req, res) {
     res.json({ ...meta, companies: list });
 }
 
-// GET /api/compare/prices?lat=&lng=&category=&page=&limit=
-// Paginated by car rows: `limit` (default 10) cars per page. The
-// "Best price" flag is worked out over ALL rows, before paging.
+/**
+ * GET /api/compare/prices?lat=&lng=&category=&page=&limit=
+ * Paginated by car rows: `limit` (default 10) cars per page. The
+ * "Best price" flag is worked out over ALL rows, before paging.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getPrices(req, res) {
     const category = String(req.query.category || "all").toLowerCase();
     if (category !== "all" && !COMPARE_CATEGORIES.includes(category)) {
@@ -117,8 +125,12 @@ function escapeRegex(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// GET /api/compare/search?model=civic&lat=&lng=&page=&limit=
-// Rows are sorted cheapest first across all pages, then paginated.
+/**
+ * GET /api/compare/search?model=civic&lat=&lng=&page=&limit=
+ * Rows are sorted cheapest first across all pages, then paginated.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function searchModel(req, res) {
     const query = String(req.query.model || "").trim();
     if (query.length < 2 || query.length > 50) {
@@ -157,11 +169,15 @@ export async function searchModel(req, res) {
     });
 }
 
-// GET /api/compare/prices/:id?lat=&lng= — public.
-// Everything about one listing for the car detail page: the listing,
-// its company, the same company's other rates for this model, other
-// companies' prices for the same model, a market summary, and
-// RideHarbor's own matching car.
+/**
+ * GET /api/compare/prices/:id?lat=&lng= — public.
+ * Everything about one listing for the car detail page: the listing,
+ * its company, the same company's other rates for this model, other
+ * companies' prices for the same model, a market summary, and
+ * RideHarbor's own matching car.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getPriceDetail(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json({ message: "Listing not found." });
@@ -198,10 +214,14 @@ export async function getPriceDetail(req, res) {
     });
 }
 
-// POST /api/compare/recommend — public ("AI Advisor").
-// Body: { purpose, passengers, budget, driver, category, model, notes, lat, lng }
-// Returns the best listing for these needs + up to 2 alternatives, each
-// with a reason. Only trip needs (no personal data) are sent to the AI.
+/**
+ * POST /api/compare/recommend — public ("AI Advisor").
+ * Body: { purpose, passengers, budget, driver, category, model, notes, lat, lng }
+ * Returns the best listing for these needs + up to 2 alternatives, each
+ * with a reason. Only trip needs (no personal data) are sent to the AI.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getRecommendation(req, res) {
     const { prefs, error } = parsePreferences(req.body || {});
     if (error) return res.status(400).json({ message: error });
@@ -211,9 +231,13 @@ export async function getRecommendation(req, res) {
     res.json({ ...meta, preferences: prefs, ...result });
 }
 
-// POST /api/compare/refresh?force=true — admin only.
-// Starts the scrape in the background (it can take a few minutes) and
-// returns immediately; the admin page polls /status for progress.
+/**
+ * POST /api/compare/refresh?force=true — admin only.
+ * Starts the scrape in the background (it can take a few minutes) and
+ * returns immediately; the admin page polls /status for progress.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function startRefresh(req, res) {
     if (getRefreshState().running) {
         return res.status(409).json({ message: "A refresh is already running." });
@@ -232,7 +256,11 @@ export async function startRefresh(req, res) {
     res.status(202).json({ message: "Refresh started.", force, refresh: getRefreshState() });
 }
 
-// GET /api/compare/status — admin only.
+/**
+ * GET /api/compare/status — admin only.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getStatus(req, res) {
     const companies = await RentalCompany.find().sort({ isActive: -1, name: 1 }).lean();
     const counts = await CompetitorPrice.aggregate([{ $group: { _id: "$company", count: { $sum: 1 } } }]);
@@ -267,7 +295,11 @@ export async function getStatus(req, res) {
     });
 }
 
-// PATCH /api/compare/companies/:id — admin only. Show / hide a company.
+/**
+ * PATCH /api/compare/companies/:id — admin only. Show / hide a company.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function updateCompany(req, res) {
     if (typeof req.body?.isActive !== "boolean") {
         return res.status(400).json({ message: "isActive (true or false) is required." });

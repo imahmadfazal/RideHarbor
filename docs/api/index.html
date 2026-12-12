@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Home</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Home</h1>
+
+    
+
+
+
+    
+
+
+    <h3> </h3>
+
+
+
+
+
+
+
+
+
+
+    
+
+
+
+
+    <section>
+        <article><h1>RideHarbor Backend</h1>
+<p>Express 5 + MongoDB (Mongoose 9) API for the RideHarbor car rental site, including the
+<strong>Compare Nearby Prices</strong> AI feature.</p>
+<h2>Run it locally</h2>
+<p>You need Node.js 20+ and MongoDB running on <code>127.0.0.1:27017</code>.</p>
+<pre class="prettyprint source lang-bash"><code># backend_carRental_Project-main/
+npm install
+cp .env.example .env        # then fill in the values (see below)
+npm run seed:cars           # only needed on an empty database
+npm run seed:companies      # rental companies for the price comparison
+npm run dev                 # http://localhost:5000  (or: npm start)
+
+# CarRentalsFrontend-master/
+npm install
+cp .env.example .env        # VITE_API_URL=http://localhost:5000/api
+npm run dev                 # http://localhost:5173
+</code></pre>
+<p>Check the API is up: <a href="http:%5C/%5C/localhost:5000/api/health">http://localhost:5000/api/health</a></p>
+<h2>npm scripts</h2>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm run dev</code> / <code>npm start</code></td>
+<td>Start the API (dev restarts on file changes)</td>
+</tr>
+<tr>
+<td><code>npm test</code></td>
+<td>Unit tests (Node's built-in test runner)</td>
+</tr>
+<tr>
+<td><code>npm run seed:cars</code></td>
+<td>Upsert RideHarbor's own fleet</td>
+</tr>
+<tr>
+<td><code>npm run seed:companies</code></td>
+<td>Upsert the nearby rental companies (safe to re-run)</td>
+</tr>
+<tr>
+<td><code>npm run compare:fetch -- &lt;url&gt;</code></td>
+<td>Show the cleaned text the AI would see for one website (no AI key needed)</td>
+</tr>
+<tr>
+<td><code>npm run compare:refresh</code></td>
+<td>Scrape + AI-extract prices for companies whose cache is old</td>
+</tr>
+<tr>
+<td><code>npm run compare:refresh -- --force</code></td>
+<td>Same, for every company</td>
+</tr>
+<tr>
+<td><code>npm run compare:refresh -- --force &quot;--only=signature-rent-a-car,haxn-rent-a-car&quot;</code></td>
+<td>Just these companies (keep the quotes in PowerShell)</td>
+</tr>
+<tr>
+<td><code>npm run compare:images</code></td>
+<td>Update car photos only (no AI, no Gemini quota used)</td>
+</tr>
+<tr>
+<td><code>npm run compare:export</code></td>
+<td>Save all comparison data to <code>data/compareSnapshot.json</code></td>
+</tr>
+<tr>
+<td><code>npm run compare:import</code></td>
+<td>Load that snapshot back into MongoDB</td>
+</tr>
+</tbody>
+</table>
+<h2>Compare Nearby Prices: how it works</h2>
+<ol>
+<li><code>seed:companies</code> stores 16 Islamabad rental companies (10 near Air University E-9 from
+Google Maps, plus 6 that publish prices online).</li>
+<li><code>compare:refresh</code> (or <strong>Admin → Competitor Prices → Refresh prices now</strong>) visits each
+company website politely: robots.txt is checked first, at most 3 pages per site, 10 s
+timeout, User-Agent <code>RideHarborStudentProject/1.0</code>.</li>
+<li>The page text is cleaned and sent to an AI (Gemini by default, Groq as a backup) with
+strict &quot;extract only what is written&quot; instructions.</li>
+<li><strong>Anti-hallucination check:</strong> a price is saved only if that exact number appears in the
+website text, and only if it is between PKR 1,000 and 500,000/day.</li>
+<li>Prices are cached in MongoDB. The public <code>/compare</code> page only reads that cache; it never
+triggers scraping, AI or Google calls.</li>
+</ol>
+<p>RideHarbor prices stay in <strong>USD</strong>; competitor prices are shown in <strong>PKR</strong> as listed. Nothing
+is converted.</p>
+<h3>API</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/compare/companies?lat=&amp;lng=</code></td>
+<td>public</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/compare/prices?lat=&amp;lng=&amp;category=&amp;page=&amp;limit=</code></td>
+<td>public (10 cars per page by default, max 50)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/compare/search?model=civic&amp;lat=&amp;lng=&amp;page=&amp;limit=</code></td>
+<td>public (cheapest first, 10 per page)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/compare/prices/:id?lat=&amp;lng=</code></td>
+<td>public (one listing + company, price check, similar listings)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/compare/recommend</code></td>
+<td>public, 10 / 15 min per IP (AI Advisor, see below)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/compare/refresh?force=true</code></td>
+<td>admin</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/compare/status</code></td>
+<td>admin</td>
+</tr>
+<tr>
+<td>PATCH</td>
+<td><code>/api/compare/companies/:id</code> <code>{ &quot;isActive&quot;: false }</code></td>
+<td>admin</td>
+</tr>
+</tbody>
+</table>
+<p>Public routes are limited to 60 requests / 15 min per IP; refresh to 5 / hour. Without
+<code>lat</code>/<code>lng</code>, distances are from Air University E-9 and the response says
+<code>usedDefaultLocation: true</code>.</p>
+<h3>AI Advisor (&quot;which car is best for me, and why?&quot;)</h3>
+<p>On <code>/compare</code> the visitor describes the trip: purpose, passengers, budget, driver, car type,
+optional model and notes. Then:</p>
+<ol>
+<li><strong>Rules</strong> (<a href="utils/recommend.js">utils/recommend.js</a>) score every saved listing for fit:
+seats, budget, driver, trip type (e.g. SUVs for Murree), distance and Google rating. Listings
+that can't work (too small, over budget, wrong driver type) are removed. The best 8 form
+a shortlist.</li>
+<li><strong>The AI</strong> picks the best listing plus up to 2 alternatives from that shortlist and explains
+why in plain English.</li>
+<li><strong>Checks:</strong> the AI may only return shortlist ids, and every price it mentions must be a real
+price, the budget, or a difference between them. Otherwise its reason is replaced by the
+rule-based one.</li>
+<li><strong>Fallback:</strong> if the AI is unavailable (no key, free limit reached, slow), the rule-based
+pick is shown and labelled &quot;Smart match&quot;. AI answers are cached for 30 minutes.</li>
+</ol>
+<p>Only the trip needs go to the AI. Emails, phone numbers and links are stripped from the notes.</p>
+<h3>Getting a free AI key</h3>
+<ul>
+<li><strong>Gemini (default):</strong> <a href="https:%5C/%5C/aistudio.google.com">https://aistudio.google.com</a> → <em>Get API key</em> → put it in <code>.env</code> as
+<code>GEMINI_API_KEY=...</code>. No card needed.</li>
+<li><strong>Groq (backup):</strong> <a href="https:%5C/%5C/console.groq.com">https://console.groq.com</a> → <em>API Keys</em> → <code>GROQ_API_KEY=...</code>. No card
+needed; going over the free limit gives a 429 error, never a charge. If <strong>both</strong> keys are
+set, the app switches to the other provider automatically when the first one is busy or out
+of free quota. <code>AI_PROVIDER</code> chooses which one is tried first.</li>
+</ul>
+<p>Restart the backend after editing <code>.env</code>. Keys live <strong>only</strong> in the backend <code>.env</code> (which is
+git-ignored), never in the frontend.</p>
+<h3>Google Places (optional, off by default)</h3>
+<p><code>COMPANY_SOURCE=places</code> finds companies with Google Places API (New) instead of the
+hand-made list. <strong>Before you create the key, you must do these three steps:</strong></p>
+<ol>
+<li><strong>Never click &quot;Upgrade&quot; / &quot;Activate full account&quot;</strong> in Google Cloud. The Free Trial
+then can't charge your card.</li>
+<li>Restrict the key to <strong>Places API (New)</strong> only (Credentials → your key → API restrictions).</li>
+<li>Set a <strong>daily quota</strong>, e.g. 200 requests/day (APIs &amp; Services → Places API (New) → Quotas).</li>
+</ol>
+<p>Places is only called by the admin refresh, never by public page loads. Switch back with
+<code>COMPANY_SOURCE=static</code> at any time.</p>
+<h2>How to demo</h2>
+<p><strong>The night before:</strong></p>
+<pre class="prettyprint source lang-bash"><code>npm run seed:companies
+npm run compare:refresh -- --force     # prints a summary table per company
+npm run compare:export                 # backup in data/compareSnapshot.json
+</code></pre>
+<p>Check that the summary shows <code>ok</code> for Signature and Haxn. If a site failed, run the
+refresh again later; old prices are kept when a website is temporarily down.</p>
+<p><strong>On demo day:</strong></p>
+<ol>
+<li>Start MongoDB, the backend (<code>npm start</code>) and the frontend (<code>npm run dev</code>).</li>
+<li>If the data is missing (e.g. different laptop), run <code>npm run compare:import</code>. It works
+without internet.</li>
+<li>Open <a href="http:%5C/%5C/localhost:5173/compare">http://localhost:5173/compare</a>.
+<ul>
+<li>Click <strong>📍 Use my location</strong> (allow it in the browser; on refusal it falls back to E-9).</li>
+<li>Switch categories: <em>SUV</em>, <em>Sedan</em>, … <em>Sports</em> shows &quot;No local companies list sports cars&quot;.</li>
+<li>Search <strong>civic</strong> → every company that lists a Civic, cheapest first, with
+<strong>Best price</strong>, distance, with-driver, source link and Call / WhatsApp buttons.</li>
+</ul>
+</li>
+<li>Open a car, e.g. <em>Toyota Prado</em> → <strong>Compare this car nearby</strong>.</li>
+<li>Log in as admin → <strong>Competitor Prices</strong>: AI provider, last refresh, per-company status,
+<strong>Refresh prices now</strong>, and Hide / Show for each company.</li>
+<li>Point out the safety parts: robots.txt is respected, the anti-hallucination check, the
+source link and &quot;last updated&quot; time on every price, and the disclaimer.</li>
+</ol>
+<h2>Tests</h2>
+<pre class="prettyprint source lang-bash"><code>npm test
+</code></pre>
+<p>They cover model-name normalization, the anti-hallucination price check, distance
+calculation, grouping/sorting/&quot;best price&quot;, HTML cleaning and AI-response parsing.</p></article>
+    </section>
+
+
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-utils_contracts.html">utils/contracts</a></li><li><a href="module-utils_logger.html">utils/logger</a></li></ul><h3>Classes</h3><ul><li><a href="AiNotConfiguredError.html">AiNotConfiguredError</a></li><li><a href="RobotsBlockedError.html">RobotsBlockedError</a></li><li><a href="module-utils_contracts.ContractViolationError.html">ContractViolationError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#COMPARE_CATEGORIES">COMPARE_CATEGORIES</a></li><li><a href="global.html#DEFAULT_LOCATION">DEFAULT_LOCATION</a></li><li><a href="global.html#DEFAULT_PAGE_SIZE">DEFAULT_PAGE_SIZE</a></li><li><a href="global.html#DRIVER_PREFS">DRIVER_PREFS</a></li><li><a href="global.html#KNOWN_MODEL_SUGGESTIONS">KNOWN_MODEL_SUGGESTIONS</a></li><li><a href="global.html#MAX_DAILY_PKR">MAX_DAILY_PKR</a></li><li><a href="global.html#MAX_PAGE_SIZE">MAX_PAGE_SIZE</a></li><li><a href="global.html#MAX_TOTAL_CHARS">MAX_TOTAL_CHARS</a></li><li><a href="global.html#MIN_DAILY_PKR">MIN_DAILY_PKR</a></li><li><a href="global.html#PURPOSES">PURPOSES</a></li><li><a href="global.html#RATE_TYPES">RATE_TYPES</a></li><li><a href="global.html#RECOMMEND_SYSTEM_PROMPT">RECOMMEND_SYSTEM_PROMPT</a></li><li><a href="global.html#SCORE">SCORE</a></li><li><a href="global.html#SCORERS">SCORERS</a></li><li><a href="global.html#SYSTEM_PROMPT">SYSTEM_PROMPT</a></li><li><a href="global.html#USER_AGENT">USER_AGENT</a></li><li><a href="global.html#askAi">askAi</a></li><li><a href="global.html#assertAiConfigured">assertAiConfigured</a></li><li><a href="global.html#attachUserIfPresent">attachUserIfPresent</a></li><li><a href="global.html#authorize">authorize</a></li><li><a href="global.html#buildAiInput">buildAiInput</a></li><li><a href="global.html#buildRecommendPrompt">buildRecommendPrompt</a></li><li><a href="global.html#buildSearchRows">buildSearchRows</a></li><li><a href="global.html#cacheHours">cacheHours</a></li><li><a href="global.html#cacheKeyFor">cacheKeyFor</a></li><li><a href="global.html#clean">clean</a></li><li><a href="global.html#clearRecommendationCache">clearRecommendationCache</a></li><li><a href="global.html#compareByDistance">compareByDistance</a></li><li><a href="global.html#comparisonContext">comparisonContext</a></li><li><a href="global.html#contactOnlyCompanies">contactOnlyCompanies</a></li><li><a href="global.html#createBooking">createBooking</a></li><li><a href="global.html#createCar">createCar</a></li><li><a href="global.html#dedupe">dedupe</a></li><li><a href="global.html#deleteCar">deleteCar</a></li><li><a href="global.html#distanceTo">distanceTo</a></li><li><a href="global.html#errorHandler">errorHandler</a></li><li><a href="global.html#extractImages">extractImages</a></li><li><a href="global.html#extractJsonLd">extractJsonLd</a></li><li><a href="global.html#extractNumbers">extractNumbers</a></li><li><a href="global.html#extractPrices">extractPrices</a></li><li><a href="global.html#failWithReason">failWithReason</a></li><li><a href="global.html#fetchSite">fetchSite</a></li><li><a href="global.html#fileWords">fileWords</a></li><li><a href="global.html#findImageForModel">findImageForModel</a></li><li><a href="global.html#findImagesForModel">findImagesForModel</a></li><li><a href="global.html#findPriceLinks">findPriceLinks</a></li><li><a href="global.html#firstFromSrcset">firstFromSrcset</a></li><li><a href="global.html#generateJson">generateJson</a></li><li><a href="global.html#getAiConfig">getAiConfig</a></li><li><a href="global.html#getAllCarsAdmin">getAllCarsAdmin</a></li><li><a href="global.html#getAllUsers">getAllUsers</a></li><li><a href="global.html#getBookings">getBookings</a></li><li><a href="global.html#getCarById">getCarById</a></li><li><a href="global.html#getCars">getCars</a></li><li><a href="global.html#getCompanies">getCompanies</a></li><li><a href="global.html#getCompanySource">getCompanySource</a></li><li><a href="global.html#getMe">getMe</a></li><li><a href="global.html#getMyBookings">getMyBookings</a></li><li><a href="global.html#getPriceDetail">getPriceDetail</a></li><li><a href="global.html#getPrices">getPrices</a></li><li><a href="global.html#getRecommendation">getRecommendation</a></li><li><a href="global.html#getRefreshState">getRefreshState</a></li><li><a href="global.html#getStats">getStats</a></li><li><a href="global.html#getStatus">getStatus</a></li><li><a href="global.html#googleAuth">googleAuth</a></li><li><a href="global.html#groupPricesByCompany">groupPricesByCompany</a></li><li><a href="global.html#haversineKm">haversineKm</a></li><li><a href="global.html#htmlToText">htmlToText</a></li><li><a href="global.html#isBearer">isBearer</a></li><li><a href="global.html#isPlacesConfigured">isPlacesConfigured</a></li><li><a href="global.html#isSanePrice">isSanePrice</a></li><li><a href="global.html#isStale">isStale</a></li><li><a href="global.html#listFleet">listFleet</a></li><li><a href="global.html#loadData">loadData</a></li><li><a href="global.html#loadRobots">loadRobots</a></li><li><a href="global.html#loginUser">loginUser</a></li><li><a href="global.html#markBestPrice">markBestPrice</a></li><li><a href="global.html#modelPriceStats">modelPriceStats</a></li><li><a href="global.html#noMatchResult">noMatchResult</a></li><li><a href="global.html#normalizeExtractedCar">normalizeExtractedCar</a></li><li><a href="global.html#normalizeModel">normalizeModel</a></li><li><a href="global.html#notFound">notFound</a></li><li><a href="global.html#pagesForValidation">pagesForValidation</a></li><li><a href="global.html#paginate">paginate</a></li><li><a href="global.html#paginateGroups">paginateGroups</a></li><li><a href="global.html#parseAiResponse">parseAiResponse</a></li><li><a href="global.html#parseLocation">parseLocation</a></li><li><a href="global.html#parsePagination">parsePagination</a></li><li><a href="global.html#parsePreferences">parsePreferences</a></li><li><a href="global.html#passengerCapacity">passengerCapacity</a></li><li><a href="global.html#perIpLimit">perIpLimit</a></li><li><a href="global.html#priceAppearsInText">priceAppearsInText</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#rankListings">rankListings</a></li><li><a href="global.html#readPricesWithAi">readPricesWithAi</a></li><li><a href="global.html#readWebsite">readWebsite</a></li><li><a href="global.html#reasonNumbersAreReal">reasonNumbersAreReal</a></li><li><a href="global.html#recommend">recommend</a></li><li><a href="global.html#refreshAll">refreshAll</a></li><li><a href="global.html#refreshCompany">refreshCompany</a></li><li><a href="global.html#registerUser">registerUser</a></li><li><a href="global.html#replacePrices">replacePrices</a></li><li><a href="global.html#rideHarborAlternatives">rideHarborAlternatives</a></li><li><a href="global.html#rideHarborCarsForCategory">rideHarborCarsForCategory</a></li><li><a href="global.html#rideHarborCarsForModel">rideHarborCarsForModel</a></li><li><a href="global.html#ruleAlternatives">ruleAlternatives</a></li><li><a href="global.html#ruleBasedAnswer">ruleBasedAnswer</a></li><li><a href="global.html#ruleReason">ruleReason</a></li><li><a href="global.html#sameSite">sameSite</a></li><li><a href="global.html#scoreListing">scoreListing</a></li><li><a href="global.html#searchModel">searchModel</a></li><li><a href="global.html#slugify">slugify</a></li><li><a href="global.html#startRefresh">startRefresh</a></li><li><a href="global.html#syncCompaniesFromPlaces">syncCompaniesFromPlaces</a></li><li><a href="global.html#titleCase">titleCase</a></li><li><a href="global.html#toPriceRow">toPriceRow</a></li><li><a href="global.html#toPublicCompany">toPublicCompany</a></li><li><a href="global.html#toPublicUser">toPublicUser</a></li><li><a href="global.html#toRideHarborRow">toRideHarborRow</a></li><li><a href="global.html#toWhatsappDigits">toWhatsappDigits</a></li><li><a href="global.html#todayDateString">todayDateString</a></li><li><a href="global.html#updateBookingStatus">updateBookingStatus</a></li><li><a href="global.html#updateCar">updateCar</a></li><li><a href="global.html#updateCompany">updateCompany</a></li><li><a href="global.html#updateUserRole">updateUserRole</a></li><li><a href="global.html#userFromBearer">userFromBearer</a></li><li><a href="global.html#validateAiRecommendation">validateAiRecommendation</a></li><li><a href="global.html#validateExtractedPrices">validateExtractedPrices</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

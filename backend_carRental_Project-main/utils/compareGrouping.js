@@ -136,7 +136,13 @@ export function modelPriceStats(rows) {
     };
 }
 
+/**
+ * Cars per page when the client doesn't ask for a page size.
+ */
 export const DEFAULT_PAGE_SIZE = 10;
+/**
+ * Largest page size a client may request.
+ */
 export const MAX_PAGE_SIZE = 50;
 
 /** Reads ?page=&limit= safely: page ≥ 1, 1 ≤ limit ≤ 50, default 10. */
@@ -161,7 +167,7 @@ export function parsePagination(query = {}) {
  * @param {Array} items the full, already sorted list
  * @param {{page: number, limit: number}} options requested page and page size
  * @returns {{items: Array, pagination: {page: number, limit: number, totalItems: number, totalPages: number}}}
- * @throws {import("./contracts.js").ContractViolationError} when a precondition fails
+ * @throws {ContractViolationError} when a precondition fails
  */
 export function paginate(items, { page, limit }) {
     requires(Array.isArray(items), "items must be an array");
@@ -220,11 +226,23 @@ export function toRideHarborRow(car) {
     };
 }
 
+/**
+ * RideHarbor's own cars for a comparison category ("all" returns every car).
+ * @param {Array} cars active Car documents
+ * @param {string} category comparison category
+ * @returns {Array} PKR rows flagged isRideHarbor
+ */
 export function rideHarborCarsForCategory(cars, category) {
     if (!category || category === "all") return cars.map(toRideHarborRow);
     return cars.filter((car) => RIDEHARBOR_CATEGORY[car.category] === category).map(toRideHarborRow);
 }
 
+/**
+ * RideHarbor's own cars of one canonical model (e.g. "Prado").
+ * @param {Array} cars active Car documents
+ * @param {string|null} canonicalModel
+ * @returns {Array}
+ */
 export function rideHarborCarsForModel(cars, canonicalModel) {
     if (!canonicalModel) return [];
     return cars.map(toRideHarborRow).filter((row) => row.model === canonicalModel);

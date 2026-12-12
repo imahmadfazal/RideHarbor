@@ -1,6 +1,7 @@
-// pickupDate/returnDate are stored as "YYYY-MM-DD" strings (that's what
-// the frontend's date inputs produce), so this format lets us compare
-// against them lexicographically without parsing.
+/**
+ * Today's date as "YYYY-MM-DD" (server time zone), comparable with stored booking dates.
+ * @returns {string}
+ */
 export function todayDateString() {
     const now = new Date();
     const year = now.getFullYear();

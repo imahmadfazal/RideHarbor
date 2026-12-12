@@ -20,11 +20,21 @@ const refreshLog = logger.child("refresh");
 const DELAY_BETWEEN_COMPANIES_MS = 4_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * How long saved prices count as fresh (PRICE_CACHE_HOURS, default 24).
+ * @returns {number}
+ */
 export function cacheHours() {
     const hours = Number(process.env.PRICE_CACHE_HOURS);
     return Number.isFinite(hours) && hours > 0 ? hours : 24;
 }
 
+/**
+ * Whether a company's prices are older than the cache lifetime (or were never collected).
+ * @param {{lastScrapedAt: Date|null}} company
+ * @param {number} [now] current time in ms (for tests)
+ * @returns {boolean}
+ */
 export function isStale(company, now = Date.now()) {
     if (!company.lastScrapedAt) return true;
     return now - new Date(company.lastScrapedAt).getTime() > cacheHours() * 3600 * 1000;
@@ -117,7 +127,7 @@ async function replacePrices(company, rows) {
  * per-company problems — they're recorded in scrapeStatus instead.
  *
  * @param {object} company RentalCompany document
- * @param {(line: string) => void} [log] progress printer (the CLI prints it)
+ * @param {function(string): void} [log] progress printer (the CLI prints it)
  * @returns {Promise<{name: string, status: string, saved: number, rejected: number, pages: number, error: string}>}
  */
 export async function refreshCompany(company, log = () => {}) {
@@ -163,6 +173,10 @@ const state = {
     error: "",
 };
 
+/**
+ * Snapshot (copy) of the current / last refresh job, for the admin status page.
+ * @returns {{running: boolean, startedAt: Date|null, finishedAt: Date|null, progress: string, results: Array, error: string}}
+ */
 export function getRefreshState() {
     return { ...state, results: [...state.results] };
 }

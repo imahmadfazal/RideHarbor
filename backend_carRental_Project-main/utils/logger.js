@@ -48,9 +48,9 @@ function formatMeta(meta) {
  * @param {object} [options]
  * @param {string} [options.level] minimum level to output; defaults to LOG_LEVEL env, then "info".
  *   When omitted, LOG_LEVEL is read on every call so it works even if .env is loaded later.
- * @param {{write: (level: string, line: string) => void}} [options.sink] where lines go (tests pass a memory sink)
+ * @param {{write: function(string, string): void}} [options.sink] where lines go (tests pass a memory sink)
  * @param {string} [options.scope] short name of the subsystem, shown as [scope]
- * @returns {{debug: Function, info: Function, warn: Function, error: Function, child: (scope: string) => object}}
+ * @returns {{debug: Function, info: Function, warn: Function, error: Function, child: function(string): object}}
  */
 export function createLogger({ level, sink = consoleSink, scope = "" } = {}) {
     function log(lvl, message, meta) {

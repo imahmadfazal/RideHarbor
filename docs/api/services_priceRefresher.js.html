@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: services/priceRefresher.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: services/priceRefresher.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import RentalCompany from "../models/RentalCompany.js";
+import CompetitorPrice, { COMPARE_CATEGORIES } from "../models/CompetitorPrice.js";
+import { fetchSite, buildAiInput, pagesForValidation, findImagesForModel, RobotsBlockedError } from "./siteFetcher.js";
+import { extractPrices, assertAiConfigured, getAiConfig } from "./aiExtractor.js";
+import { getCompanySource, syncCompaniesFromPlaces } from "./companySource.js";
+import { validateExtractedPrices } from "../utils/priceValidation.js";
+import { normalizeExtractedCar } from "../utils/normalizeModel.js";
+import { clearRecommendationCache } from "./recommender.js";
+import { logger } from "../utils/logger.js";
+
+// Named refreshLog (not "log") because refreshCompany/refreshAll take a
+// progress callback parameter called `log`.
+const refreshLog = logger.child("refresh");
+
+// The full "scrape + AI extract + validate + save" pipeline. Used by
+// both the admin "Refresh prices now" button and `npm run compare:refresh`.
+
+// Small pause between AI calls so we stay well under free-tier
+// requests-per-minute limits.
+const DELAY_BETWEEN_COMPANIES_MS = 4_000;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * How long saved prices count as fresh (PRICE_CACHE_HOURS, default 24).
+ * @returns {number}
+ */
+export function cacheHours() {
+    const hours = Number(process.env.PRICE_CACHE_HOURS);
+    return Number.isFinite(hours) &amp;&amp; hours > 0 ? hours : 24;
+}
+
+/**
+ * Whether a company's prices are older than the cache lifetime (or were never collected).
+ * @param {{lastScrapedAt: Date|null}} company
+ * @param {number} [now] current time in ms (for tests)
+ * @returns {boolean}
+ */
+export function isStale(company, now = Date.now()) {
+    if (!company.lastScrapedAt) return true;
+    return now - new Date(company.lastScrapedAt).getTime() > cacheHours() * 3600 * 1000;
+}
+
+/** Removes duplicate rows (same car, price, driver and rate type). */
+function dedupe(rows) {
+    const seen = new Set();
+    return rows.filter((row) => {
+        const key = [row.model, row.variant, row.pricePerDay, row.withDriver, row.rateType].join("|").toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
+async function saveStatus(company, scrapeStatus, scrapeError = "") {
+    company.scrapeStatus = scrapeStatus;
+    company.scrapeError = scrapeError.slice(0, 500);
+    company.lastScrapedAt = new Date();
+    await company.save();
+}
+
+/** Builds the database row for one validated price. */
+function toPriceRow(item, company, pages, extractedAt) {
+    const canonical = normalizeExtractedCar(item, COMPARE_CATEGORIES);
+    const images = findImagesForModel(pages, canonical.model, item.sourceUrl);
+    return {
+        company: company._id,
+        carNameRaw: item.carNameRaw || `${item.make} ${item.model}`.trim(),
+        make: canonical.make,
+        model: canonical.model,
+        variant: item.variant,
+        year: item.year,
+        category: canonical.category,
+        pricePerDay: item.pricePerDay,
+        currency: "PKR",
+        withDriver: item.withDriver,
+        rateType: item.rateType,
+        sourceUrl: item.sourceUrl,
+        imageUrl: images[0] || "",
+        images,
+        extractedAt,
+    };
+}
+
+/**
+ * Reads the company's website.
+ * @returns {Promise&lt;{site: object}|{failedStatus: string, error: string}>}
+ */
+async function readWebsite(company) {
+    try {
+        return { site: await fetchSite(company.website, company.pricePages) };
+    } catch (err) {
+        const blocked = err instanceof RobotsBlockedError;
+        const status = blocked ? "blocked_by_robots" : "error";
+        refreshLog.warn(`${company.name}: website not read (${status})`, err);
+        await saveStatus(company, status, blocked ? "" : `Could not read website: ${err.message}`);
+        // On a fetch error keep the old (cached) prices: stale but real.
+        // If robots.txt now forbids reading the site, its old prices are removed.
+        if (blocked) await CompetitorPrice.deleteMany({ company: company._id });
+        return { failedStatus: status, error: err.message };
+    }
+}
+
+/**
+ * Asks the AI for the prices written on the site.
+ * @returns {Promise&lt;{candidates: Array}|{error: string}>}
+ */
+async function readPricesWithAi(company, site) {
+    try {
+        return {
+            candidates: await extractPrices({ companyName: company.name, url: company.website, text: buildAiInput(site) }),
+        };
+    } catch (err) {
+        refreshLog.warn(`${company.name}: AI extraction failed, keeping old prices`, err);
+        await saveStatus(company, "error", `AI extraction failed: ${err.message}`);
+        return { error: err.message };
+    }
+}
+
+/** Replaces this company's old price rows with the fresh ones. */
+async function replacePrices(company, rows) {
+    await CompetitorPrice.deleteMany({ company: company._id });
+    if (rows.length > 0) await CompetitorPrice.insertMany(rows);
+}
+
+/**
+ * Re-scrapes one company. Returns a summary object. Never throws for
+ * per-company problems — they're recorded in scrapeStatus instead.
+ *
+ * @param {object} company RentalCompany document
+ * @param {function(string): void} [log] progress printer (the CLI prints it)
+ * @returns {Promise&lt;{name: string, status: string, saved: number, rejected: number, pages: number, error: string}>}
+ */
+export async function refreshCompany(company, log = () => {}) {
+    const summary = { name: company.name, status: "", saved: 0, rejected: 0, pages: 0, error: "" };
+
+    if (!company.website) {
+        await saveStatus(company, "no_website");
+        summary.status = "no_website";
+        return summary;
+    }
+
+    const { site, failedStatus, error: fetchError } = await readWebsite(company);
+    if (!site) return { ...summary, status: failedStatus, error: fetchError };
+    summary.pages = site.pages.length;
+    log(`  read ${site.pages.length} page(s): ${site.pages.map((p) => p.url).join(", ")}`);
+
+    const { candidates, error: aiError } = await readPricesWithAi(company, site);
+    if (!candidates) return { ...summary, status: "error", error: aiError };
+
+    const { kept, rejected } = validateExtractedPrices(candidates, pagesForValidation(site));
+    summary.rejected = rejected.length;
+    for (const { item, reason } of rejected) {
+        log(`  dropped "${item.carNameRaw || item.model}" ${item.pricePerDay} (${reason})`);
+    }
+
+    const extractedAt = new Date();
+    const rows = dedupe(kept.map((item) => toPriceRow(item, company, site.pages, extractedAt)));
+    await replacePrices(company, rows);
+
+    summary.saved = rows.length;
+    summary.status = rows.length > 0 ? "ok" : "no_prices";
+    await saveStatus(company, summary.status);
+    return summary;
+}
+
+// In-memory state of the current / last refresh, shown on the admin page.
+const state = {
+    running: false,
+    startedAt: null,
+    finishedAt: null,
+    progress: "",
+    results: [],
+    error: "",
+};
+
+/**
+ * Snapshot (copy) of the current / last refresh job, for the admin status page.
+ * @returns {{running: boolean, startedAt: Date|null, finishedAt: Date|null, progress: string, results: Array, error: string}}
+ */
+export function getRefreshState() {
+    return { ...state, results: [...state.results] };
+}
+
+/**
+ * Refreshes every active company whose cache is stale (or all of them
+ * with force). Only one refresh can run at a time.
+ */
+export async function refreshAll({ force = false, only = null, log = () => {} } = {}) {
+    if (state.running) throw new Error("A refresh is already running.");
+    assertAiConfigured(); // fail fast with "AI key not configured"
+
+    Object.assign(state, {
+        running: true,
+        startedAt: new Date(),
+        finishedAt: null,
+        progress: "Starting…",
+        results: [],
+        error: "",
+    });
+
+    try {
+        if (getCompanySource() === "places") {
+            state.progress = "Finding nearby companies on Google Places…";
+            const found = await syncCompaniesFromPlaces();
+            log(`Google Places: ${found} compan${found === 1 ? "y" : "ies"} found.`);
+        }
+
+        const filter = { isActive: true };
+        if (only) filter.slug = { $in: only };
+        const companies = await RentalCompany.find(filter).sort({ name: 1 });
+        const due = companies.filter((company) => force || isStale(company));
+
+        log(`AI provider: ${getAiConfig().provider} (${getAiConfig().model})`);
+        log(`${due.length} of ${companies.length} compan${companies.length === 1 ? "y" : "ies"} need refreshing${force ? " (forced)" : ""}.`);
+
+        for (const [index, company] of due.entries()) {
+            state.progress = `${index + 1}/${due.length}: ${company.name}`;
+            log(`\n[${index + 1}/${due.length}] ${company.name}${company.website ? ` — ${company.website}` : ""}`);
+
+            const summary = await refreshCompany(company, log);
+            state.results.push(summary);
+            log(`  → ${summary.status}${summary.saved ? `, ${summary.saved} price(s) saved` : ""}${summary.error ? ` (${summary.error})` : ""}`);
+
+            const nextNeedsAi = due.slice(index + 1).some((next) => next.website);
+            if (company.website &amp;&amp; nextNeedsAi) await sleep(DELAY_BETWEEN_COMPANIES_MS);
+        }
+
+        state.progress = "Done";
+        clearRecommendationCache(); // prices changed: old advice is stale
+        return state.results;
+    } catch (err) {
+        refreshLog.error("Refresh stopped", err);
+        state.error = err.message;
+        throw err;
+    } finally {
+        state.running = false;
+        state.finishedAt = new Date();
+    }
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-utils_contracts.html">utils/contracts</a></li><li><a href="module-utils_logger.html">utils/logger</a></li></ul><h3>Classes</h3><ul><li><a href="AiNotConfiguredError.html">AiNotConfiguredError</a></li><li><a href="RobotsBlockedError.html">RobotsBlockedError</a></li><li><a href="module-utils_contracts.ContractViolationError.html">ContractViolationError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#COMPARE_CATEGORIES">COMPARE_CATEGORIES</a></li><li><a href="global.html#DEFAULT_LOCATION">DEFAULT_LOCATION</a></li><li><a href="global.html#DEFAULT_PAGE_SIZE">DEFAULT_PAGE_SIZE</a></li><li><a href="global.html#DRIVER_PREFS">DRIVER_PREFS</a></li><li><a href="global.html#KNOWN_MODEL_SUGGESTIONS">KNOWN_MODEL_SUGGESTIONS</a></li><li><a href="global.html#MAX_DAILY_PKR">MAX_DAILY_PKR</a></li><li><a href="global.html#MAX_PAGE_SIZE">MAX_PAGE_SIZE</a></li><li><a href="global.html#MAX_TOTAL_CHARS">MAX_TOTAL_CHARS</a></li><li><a href="global.html#MIN_DAILY_PKR">MIN_DAILY_PKR</a></li><li><a href="global.html#PURPOSES">PURPOSES</a></li><li><a href="global.html#RATE_TYPES">RATE_TYPES</a></li><li><a href="global.html#RECOMMEND_SYSTEM_PROMPT">RECOMMEND_SYSTEM_PROMPT</a></li><li><a href="global.html#SCORE">SCORE</a></li><li><a href="global.html#SCORERS">SCORERS</a></li><li><a href="global.html#SYSTEM_PROMPT">SYSTEM_PROMPT</a></li><li><a href="global.html#USER_AGENT">USER_AGENT</a></li><li><a href="global.html#askAi">askAi</a></li><li><a href="global.html#assertAiConfigured">assertAiConfigured</a></li><li><a href="global.html#attachUserIfPresent">attachUserIfPresent</a></li><li><a href="global.html#authorize">authorize</a></li><li><a href="global.html#buildAiInput">buildAiInput</a></li><li><a href="global.html#buildRecommendPrompt">buildRecommendPrompt</a></li><li><a href="global.html#buildSearchRows">buildSearchRows</a></li><li><a href="global.html#cacheHours">cacheHours</a></li><li><a href="global.html#cacheKeyFor">cacheKeyFor</a></li><li><a href="global.html#clean">clean</a></li><li><a href="global.html#clearRecommendationCache">clearRecommendationCache</a></li><li><a href="global.html#compareByDistance">compareByDistance</a></li><li><a href="global.html#comparisonContext">comparisonContext</a></li><li><a href="global.html#contactOnlyCompanies">contactOnlyCompanies</a></li><li><a href="global.html#createBooking">createBooking</a></li><li><a href="global.html#createCar">createCar</a></li><li><a href="global.html#dedupe">dedupe</a></li><li><a href="global.html#deleteCar">deleteCar</a></li><li><a href="global.html#distanceTo">distanceTo</a></li><li><a href="global.html#errorHandler">errorHandler</a></li><li><a href="global.html#extractImages">extractImages</a></li><li><a href="global.html#extractJsonLd">extractJsonLd</a></li><li><a href="global.html#extractNumbers">extractNumbers</a></li><li><a href="global.html#extractPrices">extractPrices</a></li><li><a href="global.html#failWithReason">failWithReason</a></li><li><a href="global.html#fetchSite">fetchSite</a></li><li><a href="global.html#fileWords">fileWords</a></li><li><a href="global.html#findImageForModel">findImageForModel</a></li><li><a href="global.html#findImagesForModel">findImagesForModel</a></li><li><a href="global.html#findPriceLinks">findPriceLinks</a></li><li><a href="global.html#firstFromSrcset">firstFromSrcset</a></li><li><a href="global.html#generateJson">generateJson</a></li><li><a href="global.html#getAiConfig">getAiConfig</a></li><li><a href="global.html#getAllCarsAdmin">getAllCarsAdmin</a></li><li><a href="global.html#getAllUsers">getAllUsers</a></li><li><a href="global.html#getBookings">getBookings</a></li><li><a href="global.html#getCarById">getCarById</a></li><li><a href="global.html#getCars">getCars</a></li><li><a href="global.html#getCompanies">getCompanies</a></li><li><a href="global.html#getCompanySource">getCompanySource</a></li><li><a href="global.html#getMe">getMe</a></li><li><a href="global.html#getMyBookings">getMyBookings</a></li><li><a href="global.html#getPriceDetail">getPriceDetail</a></li><li><a href="global.html#getPrices">getPrices</a></li><li><a href="global.html#getRecommendation">getRecommendation</a></li><li><a href="global.html#getRefreshState">getRefreshState</a></li><li><a href="global.html#getStats">getStats</a></li><li><a href="global.html#getStatus">getStatus</a></li><li><a href="global.html#googleAuth">googleAuth</a></li><li><a href="global.html#groupPricesByCompany">groupPricesByCompany</a></li><li><a href="global.html#haversineKm">haversineKm</a></li><li><a href="global.html#htmlToText">htmlToText</a></li><li><a href="global.html#isBearer">isBearer</a></li><li><a href="global.html#isPlacesConfigured">isPlacesConfigured</a></li><li><a href="global.html#isSanePrice">isSanePrice</a></li><li><a href="global.html#isStale">isStale</a></li><li><a href="global.html#listFleet">listFleet</a></li><li><a href="global.html#loadData">loadData</a></li><li><a href="global.html#loadRobots">loadRobots</a></li><li><a href="global.html#loginUser">loginUser</a></li><li><a href="global.html#markBestPrice">markBestPrice</a></li><li><a href="global.html#modelPriceStats">modelPriceStats</a></li><li><a href="global.html#noMatchResult">noMatchResult</a></li><li><a href="global.html#normalizeExtractedCar">normalizeExtractedCar</a></li><li><a href="global.html#normalizeModel">normalizeModel</a></li><li><a href="global.html#notFound">notFound</a></li><li><a href="global.html#pagesForValidation">pagesForValidation</a></li><li><a href="global.html#paginate">paginate</a></li><li><a href="global.html#paginateGroups">paginateGroups</a></li><li><a href="global.html#parseAiResponse">parseAiResponse</a></li><li><a href="global.html#parseLocation">parseLocation</a></li><li><a href="global.html#parsePagination">parsePagination</a></li><li><a href="global.html#parsePreferences">parsePreferences</a></li><li><a href="global.html#passengerCapacity">passengerCapacity</a></li><li><a href="global.html#perIpLimit">perIpLimit</a></li><li><a href="global.html#priceAppearsInText">priceAppearsInText</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#rankListings">rankListings</a></li><li><a href="global.html#readPricesWithAi">readPricesWithAi</a></li><li><a href="global.html#readWebsite">readWebsite</a></li><li><a href="global.html#reasonNumbersAreReal">reasonNumbersAreReal</a></li><li><a href="global.html#recommend">recommend</a></li><li><a href="global.html#refreshAll">refreshAll</a></li><li><a href="global.html#refreshCompany">refreshCompany</a></li><li><a href="global.html#registerUser">registerUser</a></li><li><a href="global.html#replacePrices">replacePrices</a></li><li><a href="global.html#rideHarborAlternatives">rideHarborAlternatives</a></li><li><a href="global.html#rideHarborCarsForCategory">rideHarborCarsForCategory</a></li><li><a href="global.html#rideHarborCarsForModel">rideHarborCarsForModel</a></li><li><a href="global.html#ruleAlternatives">ruleAlternatives</a></li><li><a href="global.html#ruleBasedAnswer">ruleBasedAnswer</a></li><li><a href="global.html#ruleReason">ruleReason</a></li><li><a href="global.html#sameSite">sameSite</a></li><li><a href="global.html#scoreListing">scoreListing</a></li><li><a href="global.html#searchModel">searchModel</a></li><li><a href="global.html#slugify">slugify</a></li><li><a href="global.html#startRefresh">startRefresh</a></li><li><a href="global.html#syncCompaniesFromPlaces">syncCompaniesFromPlaces</a></li><li><a href="global.html#titleCase">titleCase</a></li><li><a href="global.html#toPriceRow">toPriceRow</a></li><li><a href="global.html#toPublicCompany">toPublicCompany</a></li><li><a href="global.html#toPublicUser">toPublicUser</a></li><li><a href="global.html#toRideHarborRow">toRideHarborRow</a></li><li><a href="global.html#toWhatsappDigits">toWhatsappDigits</a></li><li><a href="global.html#todayDateString">todayDateString</a></li><li><a href="global.html#updateBookingStatus">updateBookingStatus</a></li><li><a href="global.html#updateCar">updateCar</a></li><li><a href="global.html#updateCompany">updateCompany</a></li><li><a href="global.html#updateUserRole">updateUserRole</a></li><li><a href="global.html#userFromBearer">userFromBearer</a></li><li><a href="global.html#validateAiRecommendation">validateAiRecommendation</a></li><li><a href="global.html#validateExtractedPrices">validateExtractedPrices</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

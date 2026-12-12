@@ -8,7 +8,13 @@ import { requires, ensures } from "./contracts.js";
 // between real listings that already fit. Also used on its own when
 // the AI is unavailable. Pure functions: easy to unit-test.
 
+/**
+ * Trip purposes the AI Advisor understands.
+ */
 export const PURPOSES = ["city", "airport", "outstation", "northern", "wedding", "business"];
+/**
+ * Driver preferences: no preference, with driver, self-drive.
+ */
 export const DRIVER_PREFS = ["any", "with", "self"];
 
 // Typical passenger capacity (not counting the driver), by model.
@@ -336,6 +342,9 @@ export function reasonNumbersAreReal(reason, shortlist, budget) {
     return true;
 }
 
+/**
+ * Instructions sent to the AI Advisor: choose only from the shortlist, use only given facts, strict JSON shape.
+ */
 export const RECOMMEND_SYSTEM_PROMPT = `You are a friendly car rental advisor for Islamabad, Pakistan.
 You receive a customer's needs and a SHORTLIST of real car rental listings (JSON) that already fit those needs.
 

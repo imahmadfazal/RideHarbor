@@ -1,5 +1,6 @@
-// Air University, E-9 Islamabad — the default location used whenever
-// the visitor doesn't share theirs (or sends something invalid).
+/**
+ * Air University, E-9 Islamabad: used when the visitor doesn't share a location.
+ */
 export const DEFAULT_LOCATION = { lat: 33.7135, lng: 73.0258, label: "Air University, E-9 Islamabad" };
 
 const EARTH_RADIUS_KM = 6371;

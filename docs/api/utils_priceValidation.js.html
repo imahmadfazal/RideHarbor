@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: utils/priceValidation.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: utils/priceValidation.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { requires, ensures } from "./contracts.js";
+
+// Anti-hallucination guard for AI-extracted prices.
+//
+// An LLM can invent a plausible-looking number. So we only keep a
+// price if that exact number is actually written somewhere in the text
+// we sent it (accepting the usual ways of writing it: "7,000", "7000",
+// "7k", "7.5k", "Rs.7000/-"), and only if it's in a sane daily range.
+
+/**
+ * Lowest believable daily rental price (PKR).
+ */
+export const MIN_DAILY_PKR = 1000;
+/**
+ * Highest believable daily rental price (PKR).
+ */
+export const MAX_DAILY_PKR = 500000;
+
+/** Every number written in the text, as plain integers (7,000 → 7000, 7k → 7000). */
+export function extractNumbers(text) {
+    const numbers = new Set();
+    // Digits with optional thousands separators (both 7,000 and the
+    // South-Asian 1,00,000 style), optional decimals, optional "k".
+    const pattern = /(\d+(?:,\d+)*(?:\.\d+)?)\s*(k\b)?/gi;
+
+    for (const match of String(text || "").matchAll(pattern)) {
+        const value = Number(match[1].replace(/,/g, ""));
+        if (!Number.isFinite(value)) continue;
+        numbers.add(match[2] ? Math.round(value * 1000) : value);
+    }
+    return numbers;
+}
+
+/** Is this price inside the believable PKR/day range? */
+export function isSanePrice(price) {
+    return Number.isFinite(price) &amp;&amp; price >= MIN_DAILY_PKR &amp;&amp; price &lt;= MAX_DAILY_PKR;
+}
+
+/** True if `price` is written somewhere in `text`. */
+export function priceAppearsInText(price, text) {
+    return extractNumbers(text).has(Number(price));
+}
+
+/**
+ * Keeps only items whose pricePerDay is sane AND literally present in
+ * one of the source pages. Each kept item gets `sourceUrl` set to the
+ * first page that contains the number, which is more trustworthy than
+ * whatever URL the model claims.
+ *
+ * pages: [{ url, text }]
+ * returns { kept: [...], rejected: [{ item, reason }] }
+ *
+ * Contract:
+ *  - pre:  items and pages are arrays
+ *  - post: every item ends up either kept or rejected (none lost, none duplicated)
+ *  - post: every kept price is within the sane PKR range and was found in a page
+ *
+ * @param {Array&lt;{pricePerDay: number}>} items candidate prices from the AI
+ * @param {Array&lt;{url: string, text: string}>} pages the source pages' text
+ * @returns {{kept: Array, rejected: Array&lt;{item: object, reason: string}>}}
+ * @throws {ContractViolationError} when a precondition fails
+ */
+export function validateExtractedPrices(items, pages) {
+    requires(Array.isArray(items), "items must be an array");
+    requires(Array.isArray(pages), "pages must be an array of { url, text }");
+
+    const pageNumbers = pages.map((page) => ({ url: page.url, numbers: extractNumbers(page.text) }));
+    const kept = [];
+    const rejected = [];
+
+    for (const item of items) {
+        const price = Number(item.pricePerDay);
+        if (!Number.isInteger(price) || !isSanePrice(price)) {
+            rejected.push({ item, reason: "out_of_range" });
+            continue;
+        }
+        const page = pageNumbers.find((p) => p.numbers.has(price));
+        if (!page) {
+            rejected.push({ item, reason: "not_in_source_text" });
+            continue;
+        }
+        kept.push({ ...item, pricePerDay: price, sourceUrl: page.url });
+    }
+
+    ensures(kept.length + rejected.length === items.length, "every item is either kept or rejected");
+    ensures(kept.every((k) => isSanePrice(k.pricePerDay) &amp;&amp; k.sourceUrl), "kept prices are sane and have a source page");
+    return { kept, rejected };
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-utils_contracts.html">utils/contracts</a></li><li><a href="module-utils_logger.html">utils/logger</a></li></ul><h3>Classes</h3><ul><li><a href="AiNotConfiguredError.html">AiNotConfiguredError</a></li><li><a href="RobotsBlockedError.html">RobotsBlockedError</a></li><li><a href="module-utils_contracts.ContractViolationError.html">ContractViolationError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#COMPARE_CATEGORIES">COMPARE_CATEGORIES</a></li><li><a href="global.html#DEFAULT_LOCATION">DEFAULT_LOCATION</a></li><li><a href="global.html#DEFAULT_PAGE_SIZE">DEFAULT_PAGE_SIZE</a></li><li><a href="global.html#DRIVER_PREFS">DRIVER_PREFS</a></li><li><a href="global.html#KNOWN_MODEL_SUGGESTIONS">KNOWN_MODEL_SUGGESTIONS</a></li><li><a href="global.html#MAX_DAILY_PKR">MAX_DAILY_PKR</a></li><li><a href="global.html#MAX_PAGE_SIZE">MAX_PAGE_SIZE</a></li><li><a href="global.html#MAX_TOTAL_CHARS">MAX_TOTAL_CHARS</a></li><li><a href="global.html#MIN_DAILY_PKR">MIN_DAILY_PKR</a></li><li><a href="global.html#PURPOSES">PURPOSES</a></li><li><a href="global.html#RATE_TYPES">RATE_TYPES</a></li><li><a href="global.html#RECOMMEND_SYSTEM_PROMPT">RECOMMEND_SYSTEM_PROMPT</a></li><li><a href="global.html#SCORE">SCORE</a></li><li><a href="global.html#SCORERS">SCORERS</a></li><li><a href="global.html#SYSTEM_PROMPT">SYSTEM_PROMPT</a></li><li><a href="global.html#USER_AGENT">USER_AGENT</a></li><li><a href="global.html#askAi">askAi</a></li><li><a href="global.html#assertAiConfigured">assertAiConfigured</a></li><li><a href="global.html#attachUserIfPresent">attachUserIfPresent</a></li><li><a href="global.html#authorize">authorize</a></li><li><a href="global.html#buildAiInput">buildAiInput</a></li><li><a href="global.html#buildRecommendPrompt">buildRecommendPrompt</a></li><li><a href="global.html#buildSearchRows">buildSearchRows</a></li><li><a href="global.html#cacheHours">cacheHours</a></li><li><a href="global.html#cacheKeyFor">cacheKeyFor</a></li><li><a href="global.html#clean">clean</a></li><li><a href="global.html#clearRecommendationCache">clearRecommendationCache</a></li><li><a href="global.html#compareByDistance">compareByDistance</a></li><li><a href="global.html#comparisonContext">comparisonContext</a></li><li><a href="global.html#contactOnlyCompanies">contactOnlyCompanies</a></li><li><a href="global.html#createBooking">createBooking</a></li><li><a href="global.html#createCar">createCar</a></li><li><a href="global.html#dedupe">dedupe</a></li><li><a href="global.html#deleteCar">deleteCar</a></li><li><a href="global.html#distanceTo">distanceTo</a></li><li><a href="global.html#errorHandler">errorHandler</a></li><li><a href="global.html#extractImages">extractImages</a></li><li><a href="global.html#extractJsonLd">extractJsonLd</a></li><li><a href="global.html#extractNumbers">extractNumbers</a></li><li><a href="global.html#extractPrices">extractPrices</a></li><li><a href="global.html#failWithReason">failWithReason</a></li><li><a href="global.html#fetchSite">fetchSite</a></li><li><a href="global.html#fileWords">fileWords</a></li><li><a href="global.html#findImageForModel">findImageForModel</a></li><li><a href="global.html#findImagesForModel">findImagesForModel</a></li><li><a href="global.html#findPriceLinks">findPriceLinks</a></li><li><a href="global.html#firstFromSrcset">firstFromSrcset</a></li><li><a href="global.html#generateJson">generateJson</a></li><li><a href="global.html#getAiConfig">getAiConfig</a></li><li><a href="global.html#getAllCarsAdmin">getAllCarsAdmin</a></li><li><a href="global.html#getAllUsers">getAllUsers</a></li><li><a href="global.html#getBookings">getBookings</a></li><li><a href="global.html#getCarById">getCarById</a></li><li><a href="global.html#getCars">getCars</a></li><li><a href="global.html#getCompanies">getCompanies</a></li><li><a href="global.html#getCompanySource">getCompanySource</a></li><li><a href="global.html#getMe">getMe</a></li><li><a href="global.html#getMyBookings">getMyBookings</a></li><li><a href="global.html#getPriceDetail">getPriceDetail</a></li><li><a href="global.html#getPrices">getPrices</a></li><li><a href="global.html#getRecommendation">getRecommendation</a></li><li><a href="global.html#getRefreshState">getRefreshState</a></li><li><a href="global.html#getStats">getStats</a></li><li><a href="global.html#getStatus">getStatus</a></li><li><a href="global.html#googleAuth">googleAuth</a></li><li><a href="global.html#groupPricesByCompany">groupPricesByCompany</a></li><li><a href="global.html#haversineKm">haversineKm</a></li><li><a href="global.html#htmlToText">htmlToText</a></li><li><a href="global.html#isBearer">isBearer</a></li><li><a href="global.html#isPlacesConfigured">isPlacesConfigured</a></li><li><a href="global.html#isSanePrice">isSanePrice</a></li><li><a href="global.html#isStale">isStale</a></li><li><a href="global.html#listFleet">listFleet</a></li><li><a href="global.html#loadData">loadData</a></li><li><a href="global.html#loadRobots">loadRobots</a></li><li><a href="global.html#loginUser">loginUser</a></li><li><a href="global.html#markBestPrice">markBestPrice</a></li><li><a href="global.html#modelPriceStats">modelPriceStats</a></li><li><a href="global.html#noMatchResult">noMatchResult</a></li><li><a href="global.html#normalizeExtractedCar">normalizeExtractedCar</a></li><li><a href="global.html#normalizeModel">normalizeModel</a></li><li><a href="global.html#notFound">notFound</a></li><li><a href="global.html#pagesForValidation">pagesForValidation</a></li><li><a href="global.html#paginate">paginate</a></li><li><a href="global.html#paginateGroups">paginateGroups</a></li><li><a href="global.html#parseAiResponse">parseAiResponse</a></li><li><a href="global.html#parseLocation">parseLocation</a></li><li><a href="global.html#parsePagination">parsePagination</a></li><li><a href="global.html#parsePreferences">parsePreferences</a></li><li><a href="global.html#passengerCapacity">passengerCapacity</a></li><li><a href="global.html#perIpLimit">perIpLimit</a></li><li><a href="global.html#priceAppearsInText">priceAppearsInText</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#rankListings">rankListings</a></li><li><a href="global.html#readPricesWithAi">readPricesWithAi</a></li><li><a href="global.html#readWebsite">readWebsite</a></li><li><a href="global.html#reasonNumbersAreReal">reasonNumbersAreReal</a></li><li><a href="global.html#recommend">recommend</a></li><li><a href="global.html#refreshAll">refreshAll</a></li><li><a href="global.html#refreshCompany">refreshCompany</a></li><li><a href="global.html#registerUser">registerUser</a></li><li><a href="global.html#replacePrices">replacePrices</a></li><li><a href="global.html#rideHarborAlternatives">rideHarborAlternatives</a></li><li><a href="global.html#rideHarborCarsForCategory">rideHarborCarsForCategory</a></li><li><a href="global.html#rideHarborCarsForModel">rideHarborCarsForModel</a></li><li><a href="global.html#ruleAlternatives">ruleAlternatives</a></li><li><a href="global.html#ruleBasedAnswer">ruleBasedAnswer</a></li><li><a href="global.html#ruleReason">ruleReason</a></li><li><a href="global.html#sameSite">sameSite</a></li><li><a href="global.html#scoreListing">scoreListing</a></li><li><a href="global.html#searchModel">searchModel</a></li><li><a href="global.html#slugify">slugify</a></li><li><a href="global.html#startRefresh">startRefresh</a></li><li><a href="global.html#syncCompaniesFromPlaces">syncCompaniesFromPlaces</a></li><li><a href="global.html#titleCase">titleCase</a></li><li><a href="global.html#toPriceRow">toPriceRow</a></li><li><a href="global.html#toPublicCompany">toPublicCompany</a></li><li><a href="global.html#toPublicUser">toPublicUser</a></li><li><a href="global.html#toRideHarborRow">toRideHarborRow</a></li><li><a href="global.html#toWhatsappDigits">toWhatsappDigits</a></li><li><a href="global.html#todayDateString">todayDateString</a></li><li><a href="global.html#updateBookingStatus">updateBookingStatus</a></li><li><a href="global.html#updateCar">updateCar</a></li><li><a href="global.html#updateCompany">updateCompany</a></li><li><a href="global.html#updateUserRole">updateUserRole</a></li><li><a href="global.html#userFromBearer">userFromBearer</a></li><li><a href="global.html#validateAiRecommendation">validateAiRecommendation</a></li><li><a href="global.html#validateExtractedPrices">validateExtractedPrices</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

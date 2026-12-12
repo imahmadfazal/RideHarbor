@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: utils/compareGrouping.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: utils/compareGrouping.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { distanceTo } from "./geo.js";
+import { normalizeModel } from "./normalizeModel.js";
+import { requires, ensures, invariant } from "./contracts.js";
+
+// Pure helpers for shaping comparison results. Kept free of database
+// calls so they can be unit-tested with plain objects.
+
+/** Public-safe view of a RentalCompany plus its distance from `origin`. */
+export function toPublicCompany(company, origin) {
+    return {
+        id: String(company._id),
+        name: company.name,
+        area: company.location ? company.area : company.area || "Islamabad (online)",
+        distanceKm: distanceTo(origin, company.location),
+        location: company.location ? { lat: company.location.lat, lng: company.location.lng } : null,
+        phone: company.phone || "",
+        whatsapp: company.whatsapp || "",
+        website: company.website || "",
+        rating: company.rating ?? null,
+        ratingCount: company.ratingCount ?? null,
+        lastScrapedAt: company.lastScrapedAt || null,
+        scrapeStatus: company.scrapeStatus || "never",
+    };
+}
+
+/** Nearest first; companies with no known location go last, then by name. */
+export function compareByDistance(a, b) {
+    if (a.distanceKm === null &amp;&amp; b.distanceKm !== null) return 1;
+    if (b.distanceKm === null &amp;&amp; a.distanceKm !== null) return -1;
+    if (a.distanceKm !== b.distanceKm) return (a.distanceKm ?? 0) - (b.distanceKm ?? 0);
+    return a.name.localeCompare(b.name);
+}
+
+function toPublicPrice(price) {
+    return {
+        id: String(price._id),
+        carNameRaw: price.carNameRaw,
+        make: price.make,
+        model: price.model,
+        variant: price.variant,
+        year: price.year ?? null,
+        category: price.category,
+        pricePerDay: price.pricePerDay,
+        currency: price.currency || "PKR",
+        withDriver: price.withDriver ?? null,
+        rateType: price.rateType || "unknown",
+        sourceUrl: price.sourceUrl,
+        imageUrl: price.imageUrl || "",
+        images: price.images?.length ? price.images : price.imageUrl ? [price.imageUrl] : [],
+        extractedAt: price.extractedAt,
+        isBestPrice: false,
+    };
+}
+
+/** Flags the single cheapest PKR row (ties: all of them) as best price. */
+export function markBestPrice(rows, getPrice = (row) => row.pricePerDay) {
+    const pkrRows = rows.filter((row) => (row.currency || "PKR") === "PKR");
+    if (pkrRows.length === 0) return rows;
+    const min = Math.min(...pkrRows.map(getPrice));
+    for (const row of pkrRows) {
+        if (getPrice(row) === min) row.isBestPrice = true;
+    }
+    return rows;
+}
+
+/**
+ * Groups price rows under their company. Returns only companies that
+ * have at least one matching price, each with its prices cheapest
+ * first; nearest company first. The single cheapest row overall is
+ * flagged isBestPrice.
+ */
+export function groupPricesByCompany(prices, companies, origin) {
+    const byId = new Map();
+    for (const company of companies) {
+        byId.set(String(company._id), { company: toPublicCompany(company, origin), prices: [] });
+    }
+
+    for (const price of prices) {
+        const entry = byId.get(String(price.company));
+        if (entry) entry.prices.push(toPublicPrice(price));
+    }
+
+    const allRows = [];
+    const groups = [];
+    for (const entry of byId.values()) {
+        if (entry.prices.length === 0) continue;
+        entry.prices.sort((a, b) => a.pricePerDay - b.pricePerDay);
+        entry.minPrice = entry.prices[0].pricePerDay;
+        allRows.push(...entry.prices);
+        groups.push(entry);
+    }
+    markBestPrice(allRows);
+
+    groups.sort((a, b) => compareByDistance(a.company, b.company) || a.minPrice - b.minPrice);
+    return groups;
+}
+
+/** Companies that have no price rows at all (phone / WhatsApp only). */
+export function contactOnlyCompanies(companies, companyIdsWithPrices, origin) {
+    const withPrices = new Set([...companyIdsWithPrices].map(String));
+    return companies
+        .filter((company) => !withPrices.has(String(company._id)))
+        .map((company) => toPublicCompany(company, origin))
+        .sort(compareByDistance);
+}
+
+/**
+ * Flat rows for model search: one row per price, each carrying its
+ * company. Cheapest first, then nearest.
+ */
+export function buildSearchRows(prices, companies, origin) {
+    const byId = new Map(companies.map((company) => [String(company._id), toPublicCompany(company, origin)]));
+    const rows = [];
+    for (const price of prices) {
+        const company = byId.get(String(price.company));
+        if (company) rows.push({ ...toPublicPrice(price), company });
+    }
+    rows.sort((a, b) => a.pricePerDay - b.pricePerDay || compareByDistance(a.company, b.company));
+    return markBestPrice(rows);
+}
+
+/**
+ * Market summary for one model across companies (PKR rows only):
+ * how many listings / companies, cheapest, dearest and average price.
+ */
+export function modelPriceStats(rows) {
+    const pkr = rows.filter((row) => (row.currency || "PKR") === "PKR");
+    if (pkr.length === 0) return null;
+    const prices = pkr.map((row) => row.pricePerDay);
+    return {
+        listings: pkr.length,
+        companies: new Set(pkr.map((row) => String(row.company?.id ?? row.company))).size,
+        min: Math.min(...prices),
+        max: Math.max(...prices),
+        average: Math.round(prices.reduce((sum, p) => sum + p, 0) / prices.length),
+    };
+}
+
+/**
+ * Cars per page when the client doesn't ask for a page size.
+ */
+export const DEFAULT_PAGE_SIZE = 10;
+/**
+ * Largest page size a client may request.
+ */
+export const MAX_PAGE_SIZE = 50;
+
+/** Reads ?page=&amp;limit= safely: page ≥ 1, 1 ≤ limit ≤ 50, default 10. */
+export function parsePagination(query = {}) {
+    const page = Number.parseInt(query.page, 10);
+    const limit = Number.parseInt(query.limit, 10);
+    return {
+        page: Number.isInteger(page) &amp;&amp; page >= 1 ? page : 1,
+        limit: Number.isInteger(limit) &amp;&amp; limit >= 1 ? Math.min(limit, MAX_PAGE_SIZE) : DEFAULT_PAGE_SIZE,
+    };
+}
+
+/**
+ * Returns one page of `items`. A page past the end is clamped to the
+ * last page, so a stale link never shows an empty result.
+ *
+ * Contract:
+ *  - pre:  items is an array; page and limit are integers ≥ 1
+ *  - post: the page holds at most `limit` items, and 1 ≤ page ≤ totalPages
+ *  - invariant: totalPages ≥ 1 (an empty list is one empty page)
+ *
+ * @param {Array} items the full, already sorted list
+ * @param {{page: number, limit: number}} options requested page and page size
+ * @returns {{items: Array, pagination: {page: number, limit: number, totalItems: number, totalPages: number}}}
+ * @throws {ContractViolationError} when a precondition fails
+ */
+export function paginate(items, { page, limit }) {
+    requires(Array.isArray(items), "items must be an array");
+    requires(Number.isInteger(page) &amp;&amp; page >= 1, "page must be an integer ≥ 1");
+    requires(Number.isInteger(limit) &amp;&amp; limit >= 1, "limit must be an integer ≥ 1");
+
+    const totalItems = items.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / limit));
+    const current = Math.min(page, totalPages);
+    const start = (current - 1) * limit;
+    const pageItems = items.slice(start, start + limit);
+
+    invariant(totalPages >= 1, "totalPages ≥ 1");
+    ensures(pageItems.length &lt;= limit, "a page holds at most limit items");
+    ensures(current >= 1 &amp;&amp; current &lt;= totalPages, "1 ≤ page ≤ totalPages");
+    return {
+        items: pageItems,
+        pagination: { page: current, limit, totalItems, totalPages },
+    };
+}
+
+/**
+ * Paginates grouped prices by CAR ROWS (10 cars per page, not 10
+ * companies), keeping the company order, then regroups the page.
+ */
+export function paginateGroups(groups, options) {
+    const rows = groups.flatMap((group) => group.prices.map((price) => ({ group, price })));
+    const { items, pagination } = paginate(rows, options);
+
+    const pageGroups = [];
+    for (const { group, price } of items) {
+        const last = pageGroups[pageGroups.length - 1];
+        if (last &amp;&amp; last.company.id === group.company.id) last.prices.push(price);
+        else pageGroups.push({ company: group.company, minPrice: group.minPrice, prices: [price] });
+    }
+    return { groups: pageGroups, pagination };
+}
+
+// RideHarbor categories map 1:1 onto comparison categories; everything
+// else (sedan, van, ...) RideHarbor doesn't stock.
+const RIDEHARBOR_CATEGORY = { suv: "suv", luxury: "luxury", sports: "sports" };
+
+/** RideHarbor's own cars (PKR), flagged so the UI can pin them. */
+export function toRideHarborRow(car) {
+    const match = normalizeModel(car.name) || normalizeModel(car.id);
+    return {
+        isRideHarbor: true,
+        id: car.id,
+        name: car.name,
+        model: match?.model || car.name,
+        category: car.category,
+        pricePerDay: car.price,
+        currency: "PKR",
+        image: car.image,
+        url: `/car/${car.id}`,
+    };
+}
+
+/**
+ * RideHarbor's own cars for a comparison category ("all" returns every car).
+ * @param {Array} cars active Car documents
+ * @param {string} category comparison category
+ * @returns {Array} PKR rows flagged isRideHarbor
+ */
+export function rideHarborCarsForCategory(cars, category) {
+    if (!category || category === "all") return cars.map(toRideHarborRow);
+    return cars.filter((car) => RIDEHARBOR_CATEGORY[car.category] === category).map(toRideHarborRow);
+}
+
+/**
+ * RideHarbor's own cars of one canonical model (e.g. "Prado").
+ * @param {Array} cars active Car documents
+ * @param {string|null} canonicalModel
+ * @returns {Array}
+ */
+export function rideHarborCarsForModel(cars, canonicalModel) {
+    if (!canonicalModel) return [];
+    return cars.map(toRideHarborRow).filter((row) => row.model === canonicalModel);
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-utils_contracts.html">utils/contracts</a></li><li><a href="module-utils_logger.html">utils/logger</a></li></ul><h3>Classes</h3><ul><li><a href="AiNotConfiguredError.html">AiNotConfiguredError</a></li><li><a href="RobotsBlockedError.html">RobotsBlockedError</a></li><li><a href="module-utils_contracts.ContractViolationError.html">ContractViolationError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#COMPARE_CATEGORIES">COMPARE_CATEGORIES</a></li><li><a href="global.html#DEFAULT_LOCATION">DEFAULT_LOCATION</a></li><li><a href="global.html#DEFAULT_PAGE_SIZE">DEFAULT_PAGE_SIZE</a></li><li><a href="global.html#DRIVER_PREFS">DRIVER_PREFS</a></li><li><a href="global.html#KNOWN_MODEL_SUGGESTIONS">KNOWN_MODEL_SUGGESTIONS</a></li><li><a href="global.html#MAX_DAILY_PKR">MAX_DAILY_PKR</a></li><li><a href="global.html#MAX_PAGE_SIZE">MAX_PAGE_SIZE</a></li><li><a href="global.html#MAX_TOTAL_CHARS">MAX_TOTAL_CHARS</a></li><li><a href="global.html#MIN_DAILY_PKR">MIN_DAILY_PKR</a></li><li><a href="global.html#PURPOSES">PURPOSES</a></li><li><a href="global.html#RATE_TYPES">RATE_TYPES</a></li><li><a href="global.html#RECOMMEND_SYSTEM_PROMPT">RECOMMEND_SYSTEM_PROMPT</a></li><li><a href="global.html#SCORE">SCORE</a></li><li><a href="global.html#SCORERS">SCORERS</a></li><li><a href="global.html#SYSTEM_PROMPT">SYSTEM_PROMPT</a></li><li><a href="global.html#USER_AGENT">USER_AGENT</a></li><li><a href="global.html#askAi">askAi</a></li><li><a href="global.html#assertAiConfigured">assertAiConfigured</a></li><li><a href="global.html#attachUserIfPresent">attachUserIfPresent</a></li><li><a href="global.html#authorize">authorize</a></li><li><a href="global.html#buildAiInput">buildAiInput</a></li><li><a href="global.html#buildRecommendPrompt">buildRecommendPrompt</a></li><li><a href="global.html#buildSearchRows">buildSearchRows</a></li><li><a href="global.html#cacheHours">cacheHours</a></li><li><a href="global.html#cacheKeyFor">cacheKeyFor</a></li><li><a href="global.html#clean">clean</a></li><li><a href="global.html#clearRecommendationCache">clearRecommendationCache</a></li><li><a href="global.html#compareByDistance">compareByDistance</a></li><li><a href="global.html#comparisonContext">comparisonContext</a></li><li><a href="global.html#contactOnlyCompanies">contactOnlyCompanies</a></li><li><a href="global.html#createBooking">createBooking</a></li><li><a href="global.html#createCar">createCar</a></li><li><a href="global.html#dedupe">dedupe</a></li><li><a href="global.html#deleteCar">deleteCar</a></li><li><a href="global.html#distanceTo">distanceTo</a></li><li><a href="global.html#errorHandler">errorHandler</a></li><li><a href="global.html#extractImages">extractImages</a></li><li><a href="global.html#extractJsonLd">extractJsonLd</a></li><li><a href="global.html#extractNumbers">extractNumbers</a></li><li><a href="global.html#extractPrices">extractPrices</a></li><li><a href="global.html#failWithReason">failWithReason</a></li><li><a href="global.html#fetchSite">fetchSite</a></li><li><a href="global.html#fileWords">fileWords</a></li><li><a href="global.html#findImageForModel">findImageForModel</a></li><li><a href="global.html#findImagesForModel">findImagesForModel</a></li><li><a href="global.html#findPriceLinks">findPriceLinks</a></li><li><a href="global.html#firstFromSrcset">firstFromSrcset</a></li><li><a href="global.html#generateJson">generateJson</a></li><li><a href="global.html#getAiConfig">getAiConfig</a></li><li><a href="global.html#getAllCarsAdmin">getAllCarsAdmin</a></li><li><a href="global.html#getAllUsers">getAllUsers</a></li><li><a href="global.html#getBookings">getBookings</a></li><li><a href="global.html#getCarById">getCarById</a></li><li><a href="global.html#getCars">getCars</a></li><li><a href="global.html#getCompanies">getCompanies</a></li><li><a href="global.html#getCompanySource">getCompanySource</a></li><li><a href="global.html#getMe">getMe</a></li><li><a href="global.html#getMyBookings">getMyBookings</a></li><li><a href="global.html#getPriceDetail">getPriceDetail</a></li><li><a href="global.html#getPrices">getPrices</a></li><li><a href="global.html#getRecommendation">getRecommendation</a></li><li><a href="global.html#getRefreshState">getRefreshState</a></li><li><a href="global.html#getStats">getStats</a></li><li><a href="global.html#getStatus">getStatus</a></li><li><a href="global.html#googleAuth">googleAuth</a></li><li><a href="global.html#groupPricesByCompany">groupPricesByCompany</a></li><li><a href="global.html#haversineKm">haversineKm</a></li><li><a href="global.html#htmlToText">htmlToText</a></li><li><a href="global.html#isBearer">isBearer</a></li><li><a href="global.html#isPlacesConfigured">isPlacesConfigured</a></li><li><a href="global.html#isSanePrice">isSanePrice</a></li><li><a href="global.html#isStale">isStale</a></li><li><a href="global.html#listFleet">listFleet</a></li><li><a href="global.html#loadData">loadData</a></li><li><a href="global.html#loadRobots">loadRobots</a></li><li><a href="global.html#loginUser">loginUser</a></li><li><a href="global.html#markBestPrice">markBestPrice</a></li><li><a href="global.html#modelPriceStats">modelPriceStats</a></li><li><a href="global.html#noMatchResult">noMatchResult</a></li><li><a href="global.html#normalizeExtractedCar">normalizeExtractedCar</a></li><li><a href="global.html#normalizeModel">normalizeModel</a></li><li><a href="global.html#notFound">notFound</a></li><li><a href="global.html#pagesForValidation">pagesForValidation</a></li><li><a href="global.html#paginate">paginate</a></li><li><a href="global.html#paginateGroups">paginateGroups</a></li><li><a href="global.html#parseAiResponse">parseAiResponse</a></li><li><a href="global.html#parseLocation">parseLocation</a></li><li><a href="global.html#parsePagination">parsePagination</a></li><li><a href="global.html#parsePreferences">parsePreferences</a></li><li><a href="global.html#passengerCapacity">passengerCapacity</a></li><li><a href="global.html#perIpLimit">perIpLimit</a></li><li><a href="global.html#priceAppearsInText">priceAppearsInText</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#rankListings">rankListings</a></li><li><a href="global.html#readPricesWithAi">readPricesWithAi</a></li><li><a href="global.html#readWebsite">readWebsite</a></li><li><a href="global.html#reasonNumbersAreReal">reasonNumbersAreReal</a></li><li><a href="global.html#recommend">recommend</a></li><li><a href="global.html#refreshAll">refreshAll</a></li><li><a href="global.html#refreshCompany">refreshCompany</a></li><li><a href="global.html#registerUser">registerUser</a></li><li><a href="global.html#replacePrices">replacePrices</a></li><li><a href="global.html#rideHarborAlternatives">rideHarborAlternatives</a></li><li><a href="global.html#rideHarborCarsForCategory">rideHarborCarsForCategory</a></li><li><a href="global.html#rideHarborCarsForModel">rideHarborCarsForModel</a></li><li><a href="global.html#ruleAlternatives">ruleAlternatives</a></li><li><a href="global.html#ruleBasedAnswer">ruleBasedAnswer</a></li><li><a href="global.html#ruleReason">ruleReason</a></li><li><a href="global.html#sameSite">sameSite</a></li><li><a href="global.html#scoreListing">scoreListing</a></li><li><a href="global.html#searchModel">searchModel</a></li><li><a href="global.html#slugify">slugify</a></li><li><a href="global.html#startRefresh">startRefresh</a></li><li><a href="global.html#syncCompaniesFromPlaces">syncCompaniesFromPlaces</a></li><li><a href="global.html#titleCase">titleCase</a></li><li><a href="global.html#toPriceRow">toPriceRow</a></li><li><a href="global.html#toPublicCompany">toPublicCompany</a></li><li><a href="global.html#toPublicUser">toPublicUser</a></li><li><a href="global.html#toRideHarborRow">toRideHarborRow</a></li><li><a href="global.html#toWhatsappDigits">toWhatsappDigits</a></li><li><a href="global.html#todayDateString">todayDateString</a></li><li><a href="global.html#updateBookingStatus">updateBookingStatus</a></li><li><a href="global.html#updateCar">updateCar</a></li><li><a href="global.html#updateCompany">updateCompany</a></li><li><a href="global.html#updateUserRole">updateUserRole</a></li><li><a href="global.html#userFromBearer">userFromBearer</a></li><li><a href="global.html#validateAiRecommendation">validateAiRecommendation</a></li><li><a href="global.html#validateExtractedPrices">validateExtractedPrices</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

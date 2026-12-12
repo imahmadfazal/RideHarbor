@@ -7,7 +7,13 @@ import { requires, ensures } from "./contracts.js";
 // we sent it (accepting the usual ways of writing it: "7,000", "7000",
 // "7k", "7.5k", "Rs.7000/-"), and only if it's in a sane daily range.
 
+/**
+ * Lowest believable daily rental price (PKR).
+ */
 export const MIN_DAILY_PKR = 1000;
+/**
+ * Highest believable daily rental price (PKR).
+ */
 export const MAX_DAILY_PKR = 500000;
 
 /** Every number written in the text, as plain integers (7,000 → 7000, 7k → 7000). */
@@ -52,7 +58,7 @@ export function priceAppearsInText(price, text) {
  * @param {Array<{pricePerDay: number}>} items candidate prices from the AI
  * @param {Array<{url: string, text: string}>} pages the source pages' text
  * @returns {{kept: Array, rejected: Array<{item: object, reason: string}>}}
- * @throws {import("./contracts.js").ContractViolationError} when a precondition fails
+ * @throws {ContractViolationError} when a precondition fails
  */
 export function validateExtractedPrices(items, pages) {
     requires(Array.isArray(items), "items must be an array");

@@ -89,14 +89,22 @@ async function listFleet(filter) {
     return attachAvailability(cars);
 }
 
-// GET /api/cars — public. Powers the entire public fleet (home
-// collections, search results, car detail, booking lookup), so it only
-// returns active listings.
+/**
+ * GET /api/cars — public. Powers the entire public fleet (home
+ * collections, search results, car detail, booking lookup), so it only
+ * returns active listings.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getCars(req, res) {
     res.json({ cars: await listFleet({ isActive: true }) });
 }
 
-// GET /api/cars/:id — public.
+/**
+ * GET /api/cars/:id — public.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getCarById(req, res) {
     const car = await Car.findOne({ id: req.params.id, isActive: true }).lean();
     if (!car) return res.status(404).json({ message: "Car not found." });
@@ -104,13 +112,21 @@ export async function getCarById(req, res) {
     res.json({ car: withAvailability });
 }
 
-// GET /api/cars/admin/all — admin only. Includes inactive listings so
-// the fleet management page can show/restore hidden cars too.
+/**
+ * GET /api/cars/admin/all — admin only. Includes inactive listings so
+ * the fleet management page can show/restore hidden cars too.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function getAllCarsAdmin(req, res) {
     res.json({ cars: await listFleet({}) });
 }
 
-// POST /api/cars — admin only.
+/**
+ * POST /api/cars — admin only.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function createCar(req, res) {
     const errors = validateCarPayload(req.body);
     if (errors.length > 0) return res.status(400).json({ message: errors[0], errors });
@@ -136,8 +152,12 @@ export async function createCar(req, res) {
     res.status(201).json({ car });
 }
 
-// PUT /api/cars/:id — admin only. Partial update (only whitelisted
-// fields present in the body are touched).
+/**
+ * PUT /api/cars/:id — admin only. Partial update (only whitelisted
+ * fields present in the body are touched).
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function updateCar(req, res) {
     const errors = validateCarPayload(req.body, { partial: true });
     if (errors.length > 0) return res.status(400).json({ message: errors[0], errors });
@@ -156,10 +176,14 @@ export async function updateCar(req, res) {
     res.json({ car });
 }
 
-// DELETE /api/cars/:id — admin only. Hard delete is safe here: every
-// Booking already snapshot-copies the car's fields at reservation time
-// (see Booking.car), so removing the catalog entry doesn't corrupt any
-// existing booking record.
+/**
+ * DELETE /api/cars/:id — admin only. Hard delete is safe here: every
+ * Booking already snapshot-copies the car's fields at reservation time
+ * (see Booking.car), so removing the catalog entry doesn't corrupt any
+ * existing booking record.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
 export async function deleteCar(req, res) {
     const car = await Car.findOneAndDelete({ id: req.params.id });
     if (!car) return res.status(404).json({ message: "Car not found." });

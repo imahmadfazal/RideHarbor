@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: controllers/bookingController.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: controllers/bookingController.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import Booking from "../models/Booking.js";
+import { todayDateString } from "../utils/dateHelpers.js";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateBookingPayload(body) {
+    const errors = [];
+    const { car, renter, guarantor } = body;
+
+    if (!car?.id || !car?.name) errors.push("Car details are required.");
+    if (!body.pickupDate || !body.returnDate) errors.push("Pickup and return dates are required.");
+    if (typeof body.total !== "number") errors.push("A calculated total is required.");
+
+    if (!renter?.fullName?.trim()) errors.push("Renter full name is required.");
+    if (!renter?.email || !EMAIL_PATTERN.test(renter.email)) errors.push("A valid renter email is required.");
+    if (!renter?.phone?.trim()) errors.push("Renter phone number is required.");
+    if (!renter?.idCardImage) errors.push("Renter ID card image is required.");
+
+    if (!guarantor?.fullName?.trim()) errors.push("Guarantor full name is required.");
+    if (!guarantor?.phone?.trim()) errors.push("Guarantor phone number is required.");
+    if (!guarantor?.idCardImage) errors.push("Guarantor ID card image is required.");
+
+    return errors;
+}
+
+/**
+ * POST /api/bookings
+ * Public (guest checkout allowed) — attachUserIfPresent links the
+ * booking to an account when the requester happens to be signed in.
+ *
+ * Fields are whitelisted explicitly rather than spreading req.body
+ * directly into Booking.create(): this data includes ID card photos
+ * and contact details, so it isn't safe to trust arbitrary extra
+ * client-supplied fields (e.g. a spoofed `status` or `user`).
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function createBooking(req, res) {
+    const errors = validateBookingPayload(req.body);
+    if (errors.length > 0) {
+        return res.status(400).json({ message: errors[0], errors });
+    }
+
+    const { bookingId, car, pickupDate, returnDate, days, addOns, rentalSubtotal, addOnsTotal, serviceFee, total, renter, guarantor } = req.body;
+
+    const booking = await Booking.create({
+        bookingId,
+        user: req.user ? req.user._id : null,
+        car: {
+            id: car.id,
+            name: car.name,
+            badge: car.badge,
+            description: car.description,
+            transmission: car.transmission,
+            seats: car.seats,
+            fuel: car.fuel,
+            price: car.price,
+            category: car.category,
+            image: car.image,
+        },
+        pickupDate,
+        returnDate,
+        days,
+        addOns: Array.isArray(addOns)
+            ? addOns.map((addOn) => ({ id: addOn.id, label: addOn.label, price: addOn.price }))
+            : [],
+        rentalSubtotal,
+        addOnsTotal,
+        serviceFee,
+        total,
+        currency: "PKR",
+        renter: {
+            fullName: renter.fullName,
+            email: renter.email,
+            phone: renter.phone,
+            idCardImage: renter.idCardImage,
+        },
+        guarantor: {
+            fullName: guarantor.fullName,
+            phone: guarantor.phone,
+            idCardImage: guarantor.idCardImage,
+        },
+    });
+
+    res.status(201).json({
+        booking: {
+            id: booking._id,
+            bookingId: booking.bookingId,
+            status: booking.status,
+            createdAt: booking.createdAt,
+        },
+    });
+}
+
+/**
+ * GET /api/bookings — admin only. Powers the admin bookings dashboard.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function getBookings(req, res) {
+    const bookings = await Booking.find().sort({ createdAt: -1 });
+    res.json({ bookings });
+}
+
+const BOOKING_STATUSES = ["pending", "confirmed", "cancelled"];
+
+/**
+ * PATCH /api/bookings/:id/status — admin only. This is the "approve /
+ * deny" action the admin panel exposes; it's the only place a
+ * booking's status can change.
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function updateBookingStatus(req, res) {
+    const { status } = req.body;
+    if (!BOOKING_STATUSES.includes(status)) {
+        return res.status(400).json({ message: "Status must be one of: " + BOOKING_STATUSES.join(", ") });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ message: "Booking not found." });
+
+    booking.status = status;
+    await booking.save();
+
+    res.json({ booking });
+}
+
+/**
+ * GET /api/bookings/mine — the signed-in user's own upcoming/active
+ * bookings, newest first. Bookings whose returnDate has already passed
+ * are excluded here (this only affects what the user sees on "My
+ * Bookings" — the record itself isn't deleted, since an eventual admin
+ * panel still needs full rental history).
+ * @param {express.Request} req HTTP request
+ * @param {express.Response} res HTTP response
+ */
+export async function getMyBookings(req, res) {
+    const bookings = await Booking.find({
+        user: req.user._id,
+        returnDate: { $gte: todayDateString() },
+    }).sort({ createdAt: -1 });
+    res.json({ bookings });
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-utils_contracts.html">utils/contracts</a></li><li><a href="module-utils_logger.html">utils/logger</a></li></ul><h3>Classes</h3><ul><li><a href="AiNotConfiguredError.html">AiNotConfiguredError</a></li><li><a href="RobotsBlockedError.html">RobotsBlockedError</a></li><li><a href="module-utils_contracts.ContractViolationError.html">ContractViolationError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#COMPARE_CATEGORIES">COMPARE_CATEGORIES</a></li><li><a href="global.html#DEFAULT_LOCATION">DEFAULT_LOCATION</a></li><li><a href="global.html#DEFAULT_PAGE_SIZE">DEFAULT_PAGE_SIZE</a></li><li><a href="global.html#DRIVER_PREFS">DRIVER_PREFS</a></li><li><a href="global.html#KNOWN_MODEL_SUGGESTIONS">KNOWN_MODEL_SUGGESTIONS</a></li><li><a href="global.html#MAX_DAILY_PKR">MAX_DAILY_PKR</a></li><li><a href="global.html#MAX_PAGE_SIZE">MAX_PAGE_SIZE</a></li><li><a href="global.html#MAX_TOTAL_CHARS">MAX_TOTAL_CHARS</a></li><li><a href="global.html#MIN_DAILY_PKR">MIN_DAILY_PKR</a></li><li><a href="global.html#PURPOSES">PURPOSES</a></li><li><a href="global.html#RATE_TYPES">RATE_TYPES</a></li><li><a href="global.html#RECOMMEND_SYSTEM_PROMPT">RECOMMEND_SYSTEM_PROMPT</a></li><li><a href="global.html#SCORE">SCORE</a></li><li><a href="global.html#SCORERS">SCORERS</a></li><li><a href="global.html#SYSTEM_PROMPT">SYSTEM_PROMPT</a></li><li><a href="global.html#USER_AGENT">USER_AGENT</a></li><li><a href="global.html#askAi">askAi</a></li><li><a href="global.html#assertAiConfigured">assertAiConfigured</a></li><li><a href="global.html#attachUserIfPresent">attachUserIfPresent</a></li><li><a href="global.html#authorize">authorize</a></li><li><a href="global.html#buildAiInput">buildAiInput</a></li><li><a href="global.html#buildRecommendPrompt">buildRecommendPrompt</a></li><li><a href="global.html#buildSearchRows">buildSearchRows</a></li><li><a href="global.html#cacheHours">cacheHours</a></li><li><a href="global.html#cacheKeyFor">cacheKeyFor</a></li><li><a href="global.html#clean">clean</a></li><li><a href="global.html#clearRecommendationCache">clearRecommendationCache</a></li><li><a href="global.html#compareByDistance">compareByDistance</a></li><li><a href="global.html#comparisonContext">comparisonContext</a></li><li><a href="global.html#contactOnlyCompanies">contactOnlyCompanies</a></li><li><a href="global.html#createBooking">createBooking</a></li><li><a href="global.html#createCar">createCar</a></li><li><a href="global.html#dedupe">dedupe</a></li><li><a href="global.html#deleteCar">deleteCar</a></li><li><a href="global.html#distanceTo">distanceTo</a></li><li><a href="global.html#errorHandler">errorHandler</a></li><li><a href="global.html#extractImages">extractImages</a></li><li><a href="global.html#extractJsonLd">extractJsonLd</a></li><li><a href="global.html#extractNumbers">extractNumbers</a></li><li><a href="global.html#extractPrices">extractPrices</a></li><li><a href="global.html#failWithReason">failWithReason</a></li><li><a href="global.html#fetchSite">fetchSite</a></li><li><a href="global.html#fileWords">fileWords</a></li><li><a href="global.html#findImageForModel">findImageForModel</a></li><li><a href="global.html#findImagesForModel">findImagesForModel</a></li><li><a href="global.html#findPriceLinks">findPriceLinks</a></li><li><a href="global.html#firstFromSrcset">firstFromSrcset</a></li><li><a href="global.html#generateJson">generateJson</a></li><li><a href="global.html#getAiConfig">getAiConfig</a></li><li><a href="global.html#getAllCarsAdmin">getAllCarsAdmin</a></li><li><a href="global.html#getAllUsers">getAllUsers</a></li><li><a href="global.html#getBookings">getBookings</a></li><li><a href="global.html#getCarById">getCarById</a></li><li><a href="global.html#getCars">getCars</a></li><li><a href="global.html#getCompanies">getCompanies</a></li><li><a href="global.html#getCompanySource">getCompanySource</a></li><li><a href="global.html#getMe">getMe</a></li><li><a href="global.html#getMyBookings">getMyBookings</a></li><li><a href="global.html#getPriceDetail">getPriceDetail</a></li><li><a href="global.html#getPrices">getPrices</a></li><li><a href="global.html#getRecommendation">getRecommendation</a></li><li><a href="global.html#getRefreshState">getRefreshState</a></li><li><a href="global.html#getStats">getStats</a></li><li><a href="global.html#getStatus">getStatus</a></li><li><a href="global.html#googleAuth">googleAuth</a></li><li><a href="global.html#groupPricesByCompany">groupPricesByCompany</a></li><li><a href="global.html#haversineKm">haversineKm</a></li><li><a href="global.html#htmlToText">htmlToText</a></li><li><a href="global.html#isBearer">isBearer</a></li><li><a href="global.html#isPlacesConfigured">isPlacesConfigured</a></li><li><a href="global.html#isSanePrice">isSanePrice</a></li><li><a href="global.html#isStale">isStale</a></li><li><a href="global.html#listFleet">listFleet</a></li><li><a href="global.html#loadData">loadData</a></li><li><a href="global.html#loadRobots">loadRobots</a></li><li><a href="global.html#loginUser">loginUser</a></li><li><a href="global.html#markBestPrice">markBestPrice</a></li><li><a href="global.html#modelPriceStats">modelPriceStats</a></li><li><a href="global.html#noMatchResult">noMatchResult</a></li><li><a href="global.html#normalizeExtractedCar">normalizeExtractedCar</a></li><li><a href="global.html#normalizeModel">normalizeModel</a></li><li><a href="global.html#notFound">notFound</a></li><li><a href="global.html#pagesForValidation">pagesForValidation</a></li><li><a href="global.html#paginate">paginate</a></li><li><a href="global.html#paginateGroups">paginateGroups</a></li><li><a href="global.html#parseAiResponse">parseAiResponse</a></li><li><a href="global.html#parseLocation">parseLocation</a></li><li><a href="global.html#parsePagination">parsePagination</a></li><li><a href="global.html#parsePreferences">parsePreferences</a></li><li><a href="global.html#passengerCapacity">passengerCapacity</a></li><li><a href="global.html#perIpLimit">perIpLimit</a></li><li><a href="global.html#priceAppearsInText">priceAppearsInText</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#rankListings">rankListings</a></li><li><a href="global.html#readPricesWithAi">readPricesWithAi</a></li><li><a href="global.html#readWebsite">readWebsite</a></li><li><a href="global.html#reasonNumbersAreReal">reasonNumbersAreReal</a></li><li><a href="global.html#recommend">recommend</a></li><li><a href="global.html#refreshAll">refreshAll</a></li><li><a href="global.html#refreshCompany">refreshCompany</a></li><li><a href="global.html#registerUser">registerUser</a></li><li><a href="global.html#replacePrices">replacePrices</a></li><li><a href="global.html#rideHarborAlternatives">rideHarborAlternatives</a></li><li><a href="global.html#rideHarborCarsForCategory">rideHarborCarsForCategory</a></li><li><a href="global.html#rideHarborCarsForModel">rideHarborCarsForModel</a></li><li><a href="global.html#ruleAlternatives">ruleAlternatives</a></li><li><a href="global.html#ruleBasedAnswer">ruleBasedAnswer</a></li><li><a href="global.html#ruleReason">ruleReason</a></li><li><a href="global.html#sameSite">sameSite</a></li><li><a href="global.html#scoreListing">scoreListing</a></li><li><a href="global.html#searchModel">searchModel</a></li><li><a href="global.html#slugify">slugify</a></li><li><a href="global.html#startRefresh">startRefresh</a></li><li><a href="global.html#syncCompaniesFromPlaces">syncCompaniesFromPlaces</a></li><li><a href="global.html#titleCase">titleCase</a></li><li><a href="global.html#toPriceRow">toPriceRow</a></li><li><a href="global.html#toPublicCompany">toPublicCompany</a></li><li><a href="global.html#toPublicUser">toPublicUser</a></li><li><a href="global.html#toRideHarborRow">toRideHarborRow</a></li><li><a href="global.html#toWhatsappDigits">toWhatsappDigits</a></li><li><a href="global.html#todayDateString">todayDateString</a></li><li><a href="global.html#updateBookingStatus">updateBookingStatus</a></li><li><a href="global.html#updateCar">updateCar</a></li><li><a href="global.html#updateCompany">updateCompany</a></li><li><a href="global.html#updateUserRole">updateUserRole</a></li><li><a href="global.html#userFromBearer">userFromBearer</a></li><li><a href="global.html#validateAiRecommendation">validateAiRecommendation</a></li><li><a href="global.html#validateExtractedPrices">validateExtractedPrices</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

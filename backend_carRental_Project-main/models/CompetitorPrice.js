@@ -1,6 +1,12 @@
 import mongoose from "mongoose";
 
+/**
+ * Car categories used by the price comparison.
+ */
 export const COMPARE_CATEGORIES = ["sedan", "suv", "luxury", "van", "hatchback", "7-seater", "sports", "other"];
+/**
+ * How a competitor's daily rate applies: within the city, out of city, plain daily, or not stated.
+ */
 export const RATE_TYPES = ["local", "outstation", "daily", "unknown"];
 
 // One price row extracted (by AI, then validated) from a competitor's
