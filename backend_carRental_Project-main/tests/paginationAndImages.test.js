@@ -99,3 +99,17 @@ test("modelPriceStats summarises the market for one model", () => {
     assert.deepEqual(modelPriceStats(rows), { listings: 3, companies: 2, min: 5000, max: 8000, average: 6667 });
     assert.equal(modelPriceStats([]), null);
 });
+
+// ---- specifications (design by contract) ----
+
+test("paginate_pageBelowOne_throwsPreconditionViolation", () => {
+    assert.throws(() => paginate([1, 2, 3], { page: 0, limit: 10 }), { name: "ContractViolationError" });
+});
+
+test("paginate_limitBelowOne_throwsPreconditionViolation", () => {
+    assert.throws(() => paginate([1, 2, 3], { page: 1, limit: 0 }), { name: "ContractViolationError" });
+});
+
+test("paginate_itemsNotAnArray_throwsPreconditionViolation", () => {
+    assert.throws(() => paginate(null, { page: 1, limit: 10 }), { name: "ContractViolationError" });
+});
