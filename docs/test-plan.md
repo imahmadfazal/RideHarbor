@@ -6,12 +6,12 @@
 |---|---|
 | Unit test framework | Node.js built-in test runner (`node:test` + `node:assert/strict`), the JUnit equivalent |
 | Location | `backend_carRental_Project-main/tests/*.test.js` (one file per module) |
-| Coverage | c8, `npm run test:coverage` → 92.9 % lines on core logic; the build fails below 70 % ([coverage/README.md](coverage/README.md)) |
+| Coverage | c8, `npm run test:coverage` → 94.9 % lines on core logic; the build fails below 70 % ([coverage/README.md](coverage/README.md)) |
 | Run | `cd backend_carRental_Project-main && npm test` (also runs in CI on every push / PR) |
 | Naming | `method_condition_expectedResult`, e.g. `paginate_pageBelowOne_throwsPreconditionViolation` |
 | Independence | No shared mutable state between tests; `beforeEach`/`afterEach` reset env vars, fakes and caches, so tests pass in any order |
 
-**Suite size:** 135 tests, about 3 s, all offline.
+**Suite size:** 137 tests, about 3 s, all offline.
 
 **What is tested automatically:** all domain logic in `utils/` and the services in
 `services/`. Network and database are replaced by **test doubles** (a fake `fetch`, stubbed
@@ -59,7 +59,7 @@ See them with `git log --oneline --reverse`.
 | View | How | Examples |
 |---|---|---|
 | **Black-box** (from requirements, without reading the code) | Inputs and expected outputs from the feature descriptions | "search *civic* returns all Civic listings cheapest first" (`buildSearchRows_…`), "an AI price not written on the website is dropped" (`priceAppearsInText_numberNotInText_returnsFalse`), boundary tests above |
-| **White-box** (every branch / loop path) | Read each `if/else` and write one test per path; checked with c8 branch coverage (86 %) | `generateJson`: success / retry after 503 / fallback to Groq on 429 / no backup / 401 no retry / 404 / non-JSON error body. `refreshCompany`: no website / unreachable / AI failure / robots blocked / no valid prices / success with photos and duplicates. `recommend`: AI valid / AI invents a listing / quota / cache hit / nothing fits |
+| **White-box** (every branch / loop path) | Read each `if/else` and write one test per path; checked with c8 branch coverage (85 %) | `generateJson`: success / retry after 503 / fallback to Groq on 429 / no backup / 401 no retry / 404 / non-JSON error body. `refreshCompany`: no website / unreachable / AI failure / robots blocked / no valid prices / success with photos and duplicates. `recommend`: AI valid / AI invents a listing / quota / cache hit / nothing fits |
 
 ## Exceptions and specifications
 

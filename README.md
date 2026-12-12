@@ -72,8 +72,8 @@ listed for the two collections above.
 
 | Command (in `backend_carRental_Project-main`) | What it does |
 |---|---|
-| `npm test` | 135 unit tests (Node test runner) |
-| `npm run test:coverage` | coverage report, fails below 70 % (currently 92.9 % on core logic) |
+| `npm test` | 137 unit tests (Node test runner) |
+| `npm run test:coverage` | coverage report, fails below 70 % (currently 94.9 % on core logic) |
 | `npm run lint` | ESLint static analysis with code-smell rules |
 | `npm run lint:duplicates` | duplicated-code check (jscpd) |
 | `npm run docs` | generates the API reference into `docs/api/` |

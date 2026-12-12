@@ -23,7 +23,7 @@ First stable release.
 - **Admin → Competitor Prices**: AI status, refresh with live progress, hide / show companies.
 - Prices across the site in **PKR**, based on the local market.
 - Design-by-contract checks (`utils/contracts.js`), levelled logger (`utils/logger.js`).
-- 135 unit tests, 92.9 % line coverage on core logic, CI with a 70 % coverage gate.
+- 137 unit tests, 94.9 % line coverage on core logic, CI with a 70 % coverage gate.
 - Design, pattern, specification, error-handling, concurrency, test-plan, defect and
   refactoring documentation in `docs/`, and JSDoc API reference in `docs/api/`.
 

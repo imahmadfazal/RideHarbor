@@ -14,18 +14,18 @@ need a running MongoDB.
 
 | Metric | Result | Target |
 |---|---|---|
-| **Lines** | **92.9 %** (2155 / 2320) | ≥ 70 % ✅ (enforced in CI) |
-| Statements | 92.9 % | |
-| Branches | 86.2 % (617 / 716) | |
-| Functions | 95.9 % (118 / 123) | |
+| **Lines** | **94.9 %** (2201 / 2320) | ≥ 70 % ✅ (enforced in CI) |
+| Statements | 94.9 % | |
+| Branches | 85.1 % (627 / 737) | |
+| Functions | 97.6 % (121 / 124) | |
 
 | Folder | Lines |
 |---|---|
 | `utils/` | 99.5 % |
-| `services/` | 86.8 % |
+| `services/` | 90.7 % |
 
-Least covered: `services/priceRefresher.js` (77.8 %). `refreshAll()` loads companies from
-MongoDB, so it is checked by the manual end-to-end test (E1, E5) in the test plan instead.
+Least covered by branches: `services/siteFetcher.js` and `services/priceRefresher.js`. The remaining
+uncovered lines are mostly Google Places (needs a paid key) and the CLI progress output.
 
 - Screenshots: [coverage-summary.png](coverage-summary.png), [coverage-utils.png](coverage-utils.png), [coverage-services.png](coverage-services.png)
 - Full HTML report: open [html/index.html](html/index.html) in a browser
