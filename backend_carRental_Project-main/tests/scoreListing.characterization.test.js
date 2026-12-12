@@ -39,15 +39,22 @@ function makeListings() {
     }));
 }
 
+/** Every combination of the given option lists (cartesian product), in a fixed order. */
+function combinations(options) {
+    return Object.entries(options).reduce(
+        (combos, [key, values]) => combos.flatMap((combo) => values.map((value) => ({ ...combo, [key]: value }))),
+        [{}]
+    );
+}
+
 function makePreferences() {
-    const prefs = [];
-    for (const purpose of ["", "city", "airport", "outstation", "northern", "wedding", "business"])
-        for (const driver of ["any", "with", "self"])
-            for (const passengers of [null, 1, 4, 6, 13])
-                for (const budget of [null, 10000, 20000])
-                    for (const model of [null, "Prado"])
-                        prefs.push({ purpose, driver, passengers, budget, model, category: "any", notes: "" });
-    return prefs;
+    return combinations({
+        purpose: ["", "city", "airport", "outstation", "northern", "wedding", "business"],
+        driver: ["any", "with", "self"],
+        passengers: [null, 1, 4, 6, 13],
+        budget: [null, 10000, 20000],
+        model: [null, "Prado"],
+    }).map((prefs) => ({ ...prefs, category: "any", notes: "" }));
 }
 
 function fingerprint() {
