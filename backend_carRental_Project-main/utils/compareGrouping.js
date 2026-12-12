@@ -1,5 +1,6 @@
 import { distanceTo } from "./geo.js";
 import { normalizeModel } from "./normalizeModel.js";
+import { requires, ensures, invariant } from "./contracts.js";
 
 // Pure helpers for shaping comparison results. Kept free of database
 // calls so they can be unit-tested with plain objects.
@@ -151,14 +152,33 @@ export function parsePagination(query = {}) {
 /**
  * Returns one page of `items`. A page past the end is clamped to the
  * last page, so a stale link never shows an empty result.
+ *
+ * Contract:
+ *  - pre:  items is an array; page and limit are integers ≥ 1
+ *  - post: the page holds at most `limit` items, and 1 ≤ page ≤ totalPages
+ *  - invariant: totalPages ≥ 1 (an empty list is one empty page)
+ *
+ * @param {Array} items the full, already sorted list
+ * @param {{page: number, limit: number}} options requested page and page size
+ * @returns {{items: Array, pagination: {page: number, limit: number, totalItems: number, totalPages: number}}}
+ * @throws {import("./contracts.js").ContractViolationError} when a precondition fails
  */
 export function paginate(items, { page, limit }) {
+    requires(Array.isArray(items), "items must be an array");
+    requires(Number.isInteger(page) && page >= 1, "page must be an integer ≥ 1");
+    requires(Number.isInteger(limit) && limit >= 1, "limit must be an integer ≥ 1");
+
     const totalItems = items.length;
     const totalPages = Math.max(1, Math.ceil(totalItems / limit));
     const current = Math.min(page, totalPages);
     const start = (current - 1) * limit;
+    const pageItems = items.slice(start, start + limit);
+
+    invariant(totalPages >= 1, "totalPages ≥ 1");
+    ensures(pageItems.length <= limit, "a page holds at most limit items");
+    ensures(current >= 1 && current <= totalPages, "1 ≤ page ≤ totalPages");
     return {
-        items: items.slice(start, start + limit),
+        items: pageItems,
         pagination: { page: current, limit, totalItems, totalPages },
     };
 }
