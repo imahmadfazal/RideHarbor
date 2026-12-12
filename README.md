@@ -97,5 +97,4 @@ listed for the two collections above.
 ## AI assistance
 
 Parts of this project (including the Compare Nearby Prices feature, tests and documentation)
-were written with the help of an AI coding assistant (Claude by Anthropic). Commits it
-contributed to are marked `Co-Authored-By: Claude` in the git history.
+were written with the help of an AI coding assistant (Claude by Anthropic).
