@@ -94,100 +94,154 @@ export function parsePreferences(body = {}) {
     return { prefs };
 }
 
+/** Score weights and thresholds used by {@link scoreListing}. */
+export const SCORE = {
+    DRIVER_MATCH: 3, // listing confirms the driver preference
+    DRIVER_NOT_STATED_FOR_SELF_DRIVE: -2,
+    CAPACITY_UNKNOWN: -3,
+    OVERSIZED: -3, // car much bigger than needed
+    OVERSIZE_MARGIN: 5, // "much bigger" = more than 5 spare seats
+    BUDGET_TOLERANCE: 1.15, // up to 15 % over budget is still shown
+    WITHIN_BUDGET: 15,
+    BUDGET_SAVING_MAX: 10, // extra points for saving the whole budget
+    OVER_BUDGET: -10,
+    VALUE_MAX: 10, // cheapest listing when no budget is given
+    PURPOSE_FIT_MULTIPLIER: 5,
+    GOOD_PURPOSE_FIT: 3, // fit at or above this earns a reason
+    RATE_TYPE_MATCH: 2,
+    RATE_TYPE_MISMATCH: -2,
+    LOCAL_RATE_IN_CITY: 1,
+    OUTSTATION_RATE_IN_CITY: -1,
+    MODEL_MATCH: 25,
+    DISTANCE_BANDS: [
+        { maxKm: 5, points: 8 },
+        { maxKm: 10, points: 5 },
+        { maxKm: 20, points: 2 },
+    ],
+    NEARBY_KM: 10, // offices this close get a reason
+    TOP_RATING: 4.8,
+    TOP_RATING_POINTS: 4,
+    GOOD_RATING: 4.5,
+    GOOD_RATING_POINTS: 2,
+    HAS_PHOTO: 1,
+};
+
+// Each scorer adds reasons and returns its points, or null when the
+// listing cannot work for this visitor (it is then left out entirely).
+
+function scoreCategory(listing, prefs) {
+    return prefs.category !== "any" && listing.category !== prefs.category ? null : 0;
+}
+
+function scoreDriver(listing, prefs, reasons) {
+    if (prefs.driver === "with") {
+        if (listing.withDriver === false) return null;
+        if (listing.withDriver !== true) return 0;
+        reasons.push("Driver included, as you wanted");
+        return SCORE.DRIVER_MATCH;
+    }
+    if (prefs.driver === "self") {
+        if (listing.withDriver === true) return null;
+        if (listing.withDriver !== false) return SCORE.DRIVER_NOT_STATED_FOR_SELF_DRIVE;
+        reasons.push("Self-drive, as you wanted");
+        return SCORE.DRIVER_MATCH;
+    }
+    if (listing.withDriver === true) reasons.push("Driver included");
+    return 0;
+}
+
+function scorePassengers(listing, prefs, reasons) {
+    if (!prefs.passengers) return 0;
+    const capacity = passengerCapacity(listing);
+    if (capacity === null) return SCORE.CAPACITY_UNKNOWN;
+    if (capacity < prefs.passengers) return null;
+    reasons.push(`Fits ${prefs.passengers} passenger${prefs.passengers === 1 ? "" : "s"} (typically up to ${capacity})`);
+    return capacity > prefs.passengers + SCORE.OVERSIZE_MARGIN ? SCORE.OVERSIZED : 0;
+}
+
+function scoreBudget(listing, prefs, reasons, priceRange) {
+    let points = 0;
+    if (prefs.budget) {
+        if (listing.pricePerDay > prefs.budget * SCORE.BUDGET_TOLERANCE) return null;
+        if (listing.pricePerDay <= prefs.budget) {
+            const saving = prefs.budget - listing.pricePerDay;
+            points = SCORE.WITHIN_BUDGET + (saving / prefs.budget) * SCORE.BUDGET_SAVING_MAX;
+            reasons.push(saving > 0 ? `${formatPkr(saving)} under your ${formatPkr(prefs.budget)} budget` : "Exactly on your budget");
+        } else {
+            points = SCORE.OVER_BUDGET;
+            reasons.push(`Slightly over budget by ${formatPkr(listing.pricePerDay - prefs.budget)}`);
+        }
+    } else if (priceRange && priceRange.max > priceRange.min) {
+        points = SCORE.VALUE_MAX * (1 - (listing.pricePerDay - priceRange.min) / (priceRange.max - priceRange.min));
+    }
+    if (priceRange && listing.pricePerDay === priceRange.min) reasons.push("Cheapest of the matching cars");
+    return points;
+}
+
+function scorePurpose(listing, prefs, reasons) {
+    if (!prefs.purpose) return 0;
+    const fit = PURPOSE_FIT[prefs.purpose][listing.category] ?? 0;
+    let points = fit * SCORE.PURPOSE_FIT_MULTIPLIER;
+    if (fit >= SCORE.GOOD_PURPOSE_FIT) reasons.push(`${CATEGORY_PHRASE[listing.category] || "This car"} suits ${PURPOSE_WORDS[prefs.purpose]}`);
+
+    const outOfCity = prefs.purpose === "outstation" || prefs.purpose === "northern";
+    if (outOfCity && listing.rateType === "outstation") {
+        points += SCORE.RATE_TYPE_MATCH;
+        reasons.push("Priced for out-of-city trips");
+    }
+    if (outOfCity && listing.rateType === "local") points += SCORE.RATE_TYPE_MISMATCH;
+    if (!outOfCity && listing.rateType === "local") points += SCORE.LOCAL_RATE_IN_CITY;
+    if (!outOfCity && listing.rateType === "outstation") points += SCORE.OUTSTATION_RATE_IN_CITY;
+    return points;
+}
+
+function scoreModel(listing, prefs, reasons) {
+    if (!prefs.model || listing.model !== prefs.model) return 0;
+    reasons.push(`It's the ${prefs.model} you asked for`);
+    return SCORE.MODEL_MATCH;
+}
+
+function scoreDistance(listing, prefs, reasons) {
+    const km = listing.company?.distanceKm;
+    if (km === null || km === undefined) return 0;
+    if (km <= SCORE.NEARBY_KM) reasons.push(`Office only ${km.toFixed(1)} km away`);
+    return SCORE.DISTANCE_BANDS.find((band) => km <= band.maxKm)?.points ?? 0;
+}
+
+function scoreRating(listing, prefs, reasons) {
+    const rating = listing.company?.rating;
+    if (rating >= SCORE.TOP_RATING) {
+        reasons.push(`Company rated ${rating.toFixed(1)} on Google`);
+        return SCORE.TOP_RATING_POINTS;
+    }
+    return rating >= SCORE.GOOD_RATING ? SCORE.GOOD_RATING_POINTS : 0;
+}
+
+function scorePhoto(listing) {
+    return listing.imageUrl ? SCORE.HAS_PHOTO : 0;
+}
+
+/** The scoring steps, in the order their reasons are shown. */
+const SCORERS = [scoreCategory, scoreDriver, scorePassengers, scoreBudget, scorePurpose, scoreModel, scoreDistance, scoreRating, scorePhoto];
+
 /**
  * Scores one listing for these preferences. Returns null when the
  * listing is ruled out (too small, wrong driver type, too expensive...),
  * otherwise { score, reasons }.
+ *
+ * @param {object} listing search row (price fields + company)
+ * @param {object} prefs cleaned preferences from {@link parsePreferences}
+ * @param {{min: number, max: number}|null} priceRange cheapest and dearest price among all listings
+ * @returns {{score: number, reasons: string[]}|null}
  */
 export function scoreListing(listing, prefs, priceRange) {
     const reasons = [];
     let score = 0;
-
-    if (prefs.category !== "any" && listing.category !== prefs.category) return null;
-
-    // Driver
-    if (prefs.driver === "with") {
-        if (listing.withDriver === false) return null;
-        if (listing.withDriver === true) {
-            score += 3;
-            reasons.push("Driver included, as you wanted");
-        }
-    } else if (prefs.driver === "self") {
-        if (listing.withDriver === true) return null;
-        if (listing.withDriver === false) {
-            score += 3;
-            reasons.push("Self-drive, as you wanted");
-        } else score -= 2;
-    } else if (listing.withDriver === true) {
-        reasons.push("Driver included");
+    for (const scorer of SCORERS) {
+        const points = scorer(listing, prefs, reasons, priceRange);
+        if (points === null) return null;
+        score += points;
     }
-
-    // Passengers
-    const capacity = passengerCapacity(listing);
-    if (prefs.passengers) {
-        if (capacity !== null && capacity < prefs.passengers) return null;
-        if (capacity === null) score -= 3;
-        else {
-            reasons.push(`Fits ${prefs.passengers} passenger${prefs.passengers === 1 ? "" : "s"} (typically up to ${capacity})`);
-            if (capacity > prefs.passengers + 5) score -= 3; // much bigger than needed
-        }
-    }
-
-    // Budget (or value for money when no budget is given)
-    if (prefs.budget) {
-        if (listing.pricePerDay > prefs.budget * 1.15) return null;
-        if (listing.pricePerDay <= prefs.budget) {
-            const saving = prefs.budget - listing.pricePerDay;
-            score += 15 + (saving / prefs.budget) * 10;
-            reasons.push(saving > 0 ? `${formatPkr(saving)} under your ${formatPkr(prefs.budget)} budget` : "Exactly on your budget");
-        } else {
-            score -= 10;
-            reasons.push(`Slightly over budget by ${formatPkr(listing.pricePerDay - prefs.budget)}`);
-        }
-    } else if (priceRange && priceRange.max > priceRange.min) {
-        score += 10 * (1 - (listing.pricePerDay - priceRange.min) / (priceRange.max - priceRange.min));
-    }
-    if (priceRange && listing.pricePerDay === priceRange.min) reasons.push("Cheapest of the matching cars");
-
-    // Trip purpose
-    if (prefs.purpose) {
-        const fit = PURPOSE_FIT[prefs.purpose][listing.category] ?? 0;
-        score += fit * 5;
-        if (fit >= 3) reasons.push(`${CATEGORY_PHRASE[listing.category] || "This car"} suits ${PURPOSE_WORDS[prefs.purpose]}`);
-        const outOfCity = prefs.purpose === "outstation" || prefs.purpose === "northern";
-        if (outOfCity && listing.rateType === "outstation") {
-            score += 2;
-            reasons.push("Priced for out-of-city trips");
-        }
-        if (outOfCity && listing.rateType === "local") score -= 2;
-        if (!outOfCity && listing.rateType === "local") score += 1;
-        if (!outOfCity && listing.rateType === "outstation") score -= 1;
-    }
-
-    // Model the visitor asked for
-    if (prefs.model) {
-        if (listing.model === prefs.model) {
-            score += 25;
-            reasons.push(`It's the ${prefs.model} you asked for`);
-        }
-    }
-
-    // Distance and rating
-    const km = listing.company?.distanceKm;
-    if (km !== null && km !== undefined) {
-        if (km <= 5) score += 8;
-        else if (km <= 10) score += 5;
-        else if (km <= 20) score += 2;
-        if (km <= 10) reasons.push(`Office only ${km.toFixed(1)} km away`);
-    }
-    const rating = listing.company?.rating;
-    if (rating >= 4.8) {
-        score += 4;
-        reasons.push(`Company rated ${rating.toFixed(1)} on Google`);
-    } else if (rating >= 4.5) score += 2;
-
-    if (listing.imageUrl) score += 1;
-
     return { score: Math.round(score * 10) / 10, reasons };
 }
 
