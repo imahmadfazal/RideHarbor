@@ -40,6 +40,8 @@ tested, how the code was refactored and measured, and how it is built and releas
 | Admin (AI) | Refresh competitor prices with live progress, hide / show companies |
 | General | All prices in PKR, three colour themes, responsive layout |
 
+<figure><img src="report-images/compare-search.png" width="72%" alt="Figure 1. Compare Nearby Prices: searching “civic” lists every nearby company’s published Civic price, cheapest first, with distance, driver, Google rating, source link, update time and Call / WhatsApp buttons."><figcaption>Figure 1. Compare Nearby Prices: searching “civic” lists every nearby company’s published Civic price, cheapest first, with distance, driver, Google rating, source link, update time and Call / WhatsApp buttons.</figcaption></figure>
+
 ### 1.2 Technology
 
 | Layer | Technology |
@@ -74,6 +76,8 @@ RideHarbor is a two-tier web application. The React client talks to an Express R
 | Services | `services/` | multi-step workflows with I/O: web, AI, database |
 | Domain logic | `utils/` | pure functions: scoring, validation, grouping, distance, pagination |
 | Model | `models/` | Mongoose schemas |
+
+<figure><img src="report-images/architecture.png" width="100%" alt="Figure 2. Architecture: React client, Express API layers, MongoDB, and the admin-only connections to competitor websites and the AI."><figcaption>Figure 2. Architecture: React client, Express API layers, MongoDB, and the admin-only connections to competitor websites and the AI.</figcaption></figure>
 
 Two decisions shaped the design:
 
@@ -115,6 +119,10 @@ admin clicks "Refresh"  →  for each company with a website:
 For the Islamabad demo this collected **276 validated prices** from 7 websites. The AI also
 "found" prices that were not on the pages (for example a Lamborghini at PKR 800,000 and
 invented Prado rates in tests); the validation layer rejected them.
+
+<figure><img src="report-images/listing-detail.png" width="72%" alt="Figure 3. Listing detail page: photo gallery from the company’s site, PKR price, best-price badge, plain-language summary and contact / source / map buttons."><figcaption>Figure 3. Listing detail page: photo gallery from the company’s site, PKR price, best-price badge, plain-language summary and contact / source / map buttons.</figcaption></figure>
+
+<figure><img src="report-images/ai-advisor.png" width="50%" alt="Figure 4. AI Advisor: best car for a 6-person Murree trip within PKR 20,000, with two alternatives and the reasons. Shown here is the rule-based “Smart match”, used when the AI does not answer in time."><figcaption>Figure 4. AI Advisor: best car for a 6-person Murree trip within PKR 20,000, with two alternatives and the reasons. Shown here is the rule-based “Smart match”, used when the AI does not answer in time.</figcaption></figure>
 
 ---
 
@@ -201,6 +209,8 @@ This is verified by the test `refreshAll_secondCallWhileRunning_isRejectedAndFir
 **Known limitation:** the guard protects one server process; running the CLI refresh at the
 same time as the admin refresh is not protected (documented as defect D20).
 
+<figure><img src="report-images/admin-competitor-prices.png" width="72%" alt="Figure 5. Admin → Competitor Prices: AI provider status, last refresh, refresh controls with live progress, and per-company scrape status."><figcaption>Figure 5. Admin → Competitor Prices: AI provider status, last refresh, refresh controls with live progress, and per-company scrape status.</figcaption></figure>
+
 ---
 
 ## 6. Data persistence
@@ -255,6 +265,10 @@ touches:
 | **94.9 %** | 85.1 % | 97.6 % | 99.5 % | 90.7 % |
 
 The CI build fails if line coverage drops below 70 %.
+
+<figure><img src="report-images/coverage.png" width="68%" alt="Figure 6. c8 coverage report for the core logic (utils/ and services/)."><figcaption>Figure 6. c8 coverage report for the core logic (utils/ and services/).</figcaption></figure>
+
+<figure><img src="report-images/tests-passing.png" width="48%" alt="Figure 7. The full unit test suite passing (137 tests)."><figcaption>Figure 7. The full unit test suite passing (137 tests).</figcaption></figure>
 
 ### 7.5 Defects
 

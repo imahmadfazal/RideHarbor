@@ -1,46 +1,38 @@
-# RideHarbor: user guide
+# RideHarbor: User Guide
 
-## For customers
+**Open the app:** start the backend (`npm start`) and frontend (`npm run dev`) as in the README, then go to **http://localhost:5173**.
 
-**Browse and book a car**
-1. Open the site and pick a category: *Sports*, *Luxury* or *SUVs*. Use the search box or *Book Now* to filter by dates, price and seats.
-2. Click a car to see its video, photos, specs and **price per day in PKR**.
-3. Choose pickup and return dates and click **Reserve This Vehicle** (sign in or create an account first).
-4. Add extras (insurance, extra driver, GPS, child seat), enter your details and your guarantor's, upload both ID cards, and confirm.
-5. Your booking starts as *pending*. Follow it under **My Bookings** until the admin confirms it.
+## Customers
 
-**Compare nearby prices**
-1. Click **Compare Prices** in the menu.
-2. Click **📍 Use my location** (allow it in the browser) to see distances from you; otherwise distances are from Air University, E-9.
-3. Pick a car type (*Sedan, SUV, Luxury, Van, 7-Seater, Sports*) or type a model such as **civic** or **prado**.
-4. Results show 10 cars per page, cheapest first when searching; the cheapest has a **Best price** badge. RideHarbor's own car is pinned at the top.
-5. Click any row for the full page: photos, details, a price check against other companies, and **Call / WhatsApp / View on map** buttons.
-6. Companies that don't publish prices are listed under **Prices not listed online**, so you can call them.
+| Task | Steps |
+|---|---|
+| **Find a car** | Choose *Sports*, *Luxury* or *SUVs* on the home page, or use the search form (dates, price in PKR, seats). Click a car for its video, photos and **price per day (PKR)**. |
+| **Book** | Pick pickup and return dates → **Reserve This Vehicle** (sign in first) → choose extras (insurance, extra driver, GPS, child seat) → enter your and your guarantor's details, upload both ID cards → **Confirm**. |
+| **Track a booking** | **My Bookings** shows each booking's status: *pending* until an admin confirms or cancels it. |
+| **Compare prices** | Click **Compare Prices**. Press **📍 Use my location** (or distances are from Air University, E-9). Choose a car type or type a model, e.g. **civic**. Results show 10 per page, cheapest first, with a **Best price** badge; RideHarbor's own car is pinned on top. Click any row for photos, details, a price check and **Call / WhatsApp / Map** buttons. |
+| **Ask the AI Advisor** | On the Compare page click **Get a recommendation**, choose the trip type, passengers, budget and driver, then **Recommend a car**. You get the best match and two alternatives with reasons (*AI recommendation*, or *Smart match* when the AI is busy). |
 
-Competitor prices are copied automatically from each company's website and may be out of date. Always confirm by phone before booking.
+Competitor prices are copied automatically from each company's website and may be out of date: confirm by phone before booking. Don't type personal details in the advisor's notes.
 
-**Ask the AI Advisor**
-On the Compare page, click **Get a recommendation**, say what the trip is for, how many people, your budget and whether you want a driver, then **Recommend a car**. You get the best match and two alternatives, each with the reason it was chosen. *AI recommendation* means the AI explained it; *Smart match* means the rule-based pick was used because the AI was unavailable. Don't type personal details in the notes.
+## Admins
 
-## For admins
-
-Sign in with an admin account and open **Admin Panel**.
+Sign in with an admin account and open **Admin Panel**:
 
 | Page | Use it to |
 |---|---|
-| Dashboard | See bookings, users, fleet size and confirmed revenue (PKR) |
-| Bookings | Open a booking, view ID cards, **Approve** or **Cancel** it |
-| Users | Promote a customer to admin or back |
-| Fleet / Card Images / Media Gallery | Add, edit, hide or delete cars; set price (PKR/day), photos, video |
-| Competitor Prices | See which AI is configured and when prices were last collected; **Refresh prices now** (progress updates live); **Hide / Show** a company |
+| Dashboard | see bookings, users, fleet size and confirmed revenue (PKR) |
+| Bookings | view a booking and its ID cards, **Approve** or **Cancel** it |
+| Users | promote a customer to admin, or back |
+| Fleet / Card Images / Media Gallery | add, edit, hide or delete cars; set PKR price, photos and video |
+| Competitor Prices | check the AI key and last refresh; **Refresh prices now** (live progress); **Hide / Show** a company |
 
-Refresh competitor prices once a day at most: the free AI tier has a daily limit.
+Refresh competitor prices at most once a day: the free AI tier has a daily limit.
 
-## Settings and troubleshooting
+## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Compare page shows no prices | Run `npm run compare:import` (offline demo data) or refresh prices as admin |
-| "AI key not configured" | Add `GEMINI_API_KEY` to the backend `.env` and restart the backend |
-| Advisor always says *Smart match* | The AI's free daily limit is used up; it works again the next day (or add `GROQ_API_KEY` as a backup) |
-| Location button does nothing | Allow location in the browser; it only works on `localhost` or `https` |
+| No competitor prices shown | run `npm run compare:import` (offline demo data) or refresh as admin |
+| "AI key not configured" | add `GEMINI_API_KEY` to the backend `.env` and restart the backend |
+| Advisor always shows *Smart match* | the AI's free limit is used up or it is slow; try later, or add `GROQ_API_KEY` |
+| Location button does nothing | allow location in the browser (works on `localhost` or `https` only) |

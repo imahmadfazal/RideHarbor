@@ -19,6 +19,16 @@ recommends the best car for a trip and explains why.
 - **AI Advisor**: best car for your trip + 2 alternatives, with reasons
 - All prices in PKR; dark, light and teal themes
 
+## Screenshots
+
+| Compare Nearby Prices | Listing detail |
+|---|---|
+| ![Search "civic": every nearby company's Civic price, cheapest first](docs/report-images/compare-search.png) | ![Listing detail with photos, price check and contact buttons](docs/report-images/listing-detail.png) |
+| **AI Advisor** | **Admin: Competitor Prices** |
+| ![AI Advisor recommendation with reasons](docs/report-images/ai-advisor.png) | ![Admin page with refresh and per-company status](docs/report-images/admin-competitor-prices.png) |
+
+More screenshots: [demo script](docs/demo-script.md) and the user guide.
+
 ## Repository layout
 
 | Path | Contents |
