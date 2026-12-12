@@ -50,3 +50,19 @@ test("non-integer or missing prices are rejected", () => {
     );
     assert.equal(kept.length, 0);
 });
+
+// ---- specifications (design by contract) ----
+
+test("validateExtractedPrices_itemsNotAnArray_throwsPreconditionViolation", () => {
+    assert.throws(() => validateExtractedPrices(null, [{ url: "u", text: "7000" }]), { name: "ContractViolationError" });
+});
+
+test("validateExtractedPrices_pagesNotAnArray_throwsPreconditionViolation", () => {
+    assert.throws(() => validateExtractedPrices([{ pricePerDay: 7000 }], "7000"), { name: "ContractViolationError" });
+});
+
+test("validateExtractedPrices_anyInput_everyItemIsKeptOrRejected", () => {
+    const items = [{ pricePerDay: 7000 }, { pricePerDay: 1 }, { pricePerDay: 9999 }];
+    const { kept, rejected } = validateExtractedPrices(items, [{ url: "u", text: "Corolla 7,000" }]);
+    assert.equal(kept.length + rejected.length, items.length);
+});
