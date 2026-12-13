@@ -1,6 +1,6 @@
 # RideHarbor
 
-[![build](https://github.com/imahmadfazal/RideHarbor/actions/workflows/build.yml/badge.svg)](https://github.com/imahmadfazal/RideHarbor/actions/workflows/build.yml)
+[![build](https://github.com/imahmadfazal/RideHarbor/actions/workflows/build.yml/badge.svg?branch=release/1.0.0)](https://github.com/imahmadfazal/RideHarbor/actions/workflows/build.yml)
 
 RideHarbor is a car rental website for Islamabad. Customers browse the fleet, book a car with
 their ID documents, and track their bookings; admins manage cars, bookings and users.
